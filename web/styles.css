@@ -1,59 +1,59 @@
 @font-face{font-family:"Inter";src:url("/fonts/inter-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Manrope";src:url("/fonts/manrope-var.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
 @font-face{font-family:"Space Grotesk";src:url("/fonts/space-grotesk-var.woff2") format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
 
 :root{
   --bg:#091522;--bg2:#0b1a2b;--surface:#102236;--surface2:#15283d;--surface3:#1a3049;
   --line:#213b58;--line-soft:#1a3047;--teal:#43e5ca;--teal-dark:#0b3a34;
   --blue:#60a5fa;--violet:#b69bff;--amber:#ffb547;--red:#ff5263;--ice:#f3f7ff;--mute:#9fb3c8;
-  --r:14px;--r-sm:10px;--shadow:0 18px 50px rgba(0,0,0,.28);
+  --lavender:#c7b8f5;--lavender-dim:#a895e8;
+  --r:12px;--r-sm:8px;--shadow:0 12px 40px rgba(0,0,0,.25);
   --font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
-  --head:"Manrope","Inter","Segoe UI",system-ui,sans-serif;
-  --brand:"Space Grotesk","Manrope",system-ui,sans-serif;
+  --head:"Space Grotesk","Inter","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ice);font:14px/1.5 var(--font);font-variant-numeric:tabular-nums}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ice);font:13px/1.45 var(--font);font-variant-numeric:tabular-nums}
 body{background:radial-gradient(1100px 650px at 18% -10%,#10304c 0,transparent 60%),radial-gradient(900px 600px at 100% 0,#1a2449 0,transparent 55%),var(--bg)}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,rgba(9,21,34,0) 0,rgba(9,21,34,.65) 50%,#091522 100%)}
 ::selection{background:#43e5ca33;color:#fff}
-::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:#29465f;border-radius:99px;border:2px solid #0c1a29}
 ::-webkit-scrollbar-track{background:#0b1827}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--blue)}
 h1,h2,h3{font-family:var(--head);letter-spacing:-.02em}
-h2{font-size:16px;font-weight:650;margin:0 0 6px;color:var(--ice)}
-h3{font-size:14px;margin:0 0 4px}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.1;margin:0 0 8px;font-weight:700}
+h2{font-size:15px;font-weight:650;margin:0 0 5px;color:var(--ice)}
+h3{font-size:13px;margin:0 0 3px}
 p{margin:0}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--teal);color:#04201a;padding:8px 14px;z-index:200;border-radius:8px;font-weight:700}
 .skip:focus{left:10px}
 .icon-sprite{position:absolute;width:0;height:0;overflow:hidden}
-.logo{width:38px;height:38px;display:block;flex:none}
-.wordmark{font-family:var(--brand);font-weight:700;letter-spacing:.16em;font-size:19px;line-height:1}
+.logo{width:34px;height:34px;display:block;flex:none}
+.wordmark{font-family:var(--head);font-weight:700;letter-spacing:.14em;font-size:17px;line-height:1}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#162b42;border:1px solid #2a4662;border-radius:10px;padding:8px 13px;min-height:36px;cursor:pointer;color:var(--ice);font-weight:550;white-space:nowrap;transition:border-color .18s,background .18s,transform .18s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#162b42;border:1px solid #2a4662;border-radius:9px;padding:7px 11px;min-height:34px;cursor:pointer;color:var(--ice);font-weight:550;white-space:nowrap;transition:border-color .18s,background .18s,transform .18s}
 .btn:hover:not(:disabled){border-color:#3b698c;background:#1a3550}
 .btn:active:not(:disabled){transform:translateY(1px)}
-.btn.primary{background:linear-gradient(160deg,#63f1dc,#34d3b9);border-color:#6df0dc;color:#04251f;font-weight:750;box-shadow:0 8px 22px #43e5ca22}
+.btn.primary{background:linear-gradient(160deg,#63f1dc,#34d3b9);border-color:#6df0dc;color:#04251f;font-weight:700;box-shadow:0 6px 18px #43e5ca22}
 .btn.primary:hover:not(:disabled){background:linear-gradient(160deg,#7bf6e4,#42dfc7);border-color:#8af8e6}
 .btn.ghost{background:transparent;border-color:#2a4662}
 .btn.danger{border-color:#7a3140;color:#ff9fac;background:#2a1720}
 .btn.danger:hover:not(:disabled){border-color:#b04b5c}
-.btn.tiny{min-height:28px;padding:4px 9px;font-size:12px;border-radius:8px}
-.btn.big{min-height:48px;padding:12px 22px;font-size:16px;border-radius:12px}
-.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn.tiny{min-height:26px;padding:3px 8px;font-size:11px;border-radius:7px}
+.btn.big{min-height:44px;padding:11px 20px;font-size:15px;border-radius:11px}
+.btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn:disabled{opacity:.44;cursor:not-allowed}
 
-.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #2a4662;border-radius:7px;padding:2px 7px;font-size:11.5px;line-height:1.55;background:#0e1e30;color:var(--ice);cursor:default;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:3px;border:1px solid #2a4662;border-radius:6px;padding:2px 6px;font-size:10.5px;line-height:1.5;background:#0e1e30;color:var(--ice);cursor:default;white-space:nowrap}
 button.chip{cursor:pointer}
 button.chip:hover{border-color:var(--teal)}
 .chip.ok{border-color:#277a6b;color:#7af2df;background:#0c2b2a}
 .chip.bad{border-color:#8f3444;color:#ff9fac;background:#2b1620}
 .chip.warn{border-color:#8a5a18;color:#ffd282;background:#2a2213}
 .chip.info{border-color:#2d5f97;color:#a9d3ff;background:#102338}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;border:1px solid #2a4662;background:#0e1e30;font-size:11.5px;white-space:nowrap;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;border:1px solid #2a4662;background:#0e1e30;font-size:11px;white-space:nowrap;color:var(--mute)}
 .pill.ok{border-color:#277a6b;color:#7af2df}.pill.bad{border-color:#8f3444;color:#ff9fac}.pill.warn{border-color:#8a5a18;color:#ffd282}.pill.info{border-color:#2d5f97;color:#a9d3ff}
 
 /* ---------- shell ---------- */

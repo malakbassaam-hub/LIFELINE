@@ -154,6 +154,19 @@ function zoomBy(f, cx, cy) { const nw = Math.max(300, Math.min(1044, vb.w * f)),
   vb = { x: cx - (cx - vb.x) * k, y: cy - (cy - vb.y) * k, w: nw, h: vb.h * k }; clampVB(); setVB(); }
 function clampVB() { vb.x = Math.max(-150, Math.min(1194 - vb.w, vb.x)); vb.y = Math.max(-100, Math.min(900 - vb.h, vb.y)); }
 function resetView() { vb = { ...VB0 }; setVB(); }
+function fitToCity() {
+  const svg = $("#map");
+  if (!svg || !CITY) return;
+  const cities = CITY.bldgs.concat(CITY.trees);
+  if (!cities.length) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  cities.forEach(c => { minX = Math.min(minX, c.x); minY = Math.min(minY, c.y); maxX = Math.max(maxX, c.x); maxY = Math.max(maxY, c.y); });
+  const pad = 40;
+  vb = { x: minX - pad, y: minY - pad, w: (maxX - minX) + pad * 2, h: (maxY - minY) + pad * 2 };
+  const aspect = vb.w / vb.h;
+  const svgAspect = 1044 / 800;
+  if (aspect > svgAspect) { vb.h = vb.w / svgAspect; } else { vb.w = vb.h * svgAspect; }
+  setVB(); }
 function setupMapInput() {
   const svg = $("#map"); let drag = null, moved = false;
   svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(), cx = vb.x + (e.clientX - r.left) / r.width * vb.w, cy = vb.y + (e.clientY - r.top) / r.height * vb.h; zoomBy(e.deltaY < 0 ? .85 : 1.18, cx, cy); }, { passive: false });
@@ -162,7 +175,7 @@ function setupMapInput() {
   const end = () => { drag = null; setTimeout(() => moved = false, 0); }; svg.addEventListener("pointerup", end); svg.addEventListener("pointerleave", end);
   svg.addEventListener("click", e => { if (moved) return; const el = e.target.closest("[data-ent]"); if (el) { const [t, id] = el.dataset.ent.split(/:(.+)/); if (["road", "zone", "shelter", "team", "dec"].includes(t)) { setFocus(t, id); return; } } if (ui.sel) clearFocus(); });
   svg.addEventListener("keydown", e => { if (e.key === "Enter") { const el = e.target.closest("[data-ent]"); if (el) { const [t, id] = el.dataset.ent.split(/:(.+)/); setFocus(t, id); } } });
-  $("#zin").onclick = () => zoomBy(.8); $("#zout").onclick = () => zoomBy(1.25); $("#zreset").onclick = resetView;
+  $("#zin").onclick = () => zoomBy(.8); $("#zout").onclick = () => zoomBy(1.25); $("#zreset").onclick = resetView; $("#zfit").onclick = fitToCity;
   $("#zfull").onclick = () => { const w = $("#mapwrap"); if (document.fullscreenElement) document.exitFullscreen(); else if (w.requestFullscreen) w.requestFullscreen().catch(() => toast("Fullscreen is not available in this browser.")); };
   $("#zexit").onclick = clearFocus;
   $("#zlite").onclick = () => { ui.lite = !ui.lite; try { localStorage.setItem("lifeline-lite", ui.lite ? "1" : "0"); } catch (e) { } $("#zlite").setAttribute("aria-pressed", ui.lite); renderMap(); };
