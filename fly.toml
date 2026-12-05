@@ -15,4 +15,4 @@ primary_region = "iad"
   HOST = "0.0.0.0"
   PORT = "8000"
   LIFELINE_EXTRACTOR = "rules"
-  # Set GEMINI_API_KEY and GEMINI_MODEL via: fly secrets set GEMINI_API_KEY=... GEMINI_MODEL=gemini-2.5-flash
+  # Set GEMINI_API_KEY and GEMINI_MODEL=gemini-3.5-flash-lite via: fly secrets set GEMINI_API_KEY=... GEMINI_MODEL=gemini-3.5-flash-lite

@@ -9,15 +9,15 @@ def list_models(api_key: str) -> None:
         req = urllib.request.Request(url, method='GET')
         with urllib.request.urlopen(req, timeout=10) as r:
             data = json.loads(r.read().decode())
-            print(f"HTTP {r.status} - Available models:")
+            print(f"HTTP {r.status} - Available models supporting generateContent:")
             for m in data.get('models', []):
                 name = m.get('name', '').replace('models/', '')
                 display = m.get('displayName', '')
                 methods = m.get('supportedGenerationMethods', [])
                 if 'generateContent' in methods:
-                    print(f"  ✓ {name} ({display}) - {methods}")
+                    print(f"  [OK] {name} ({display}) - {methods}")
                 else:
-                    print(f"  ✗ {name} ({display}) - {methods} [no generateContent]")
+                    print(f"  [SKIP] {name} ({display}) - {methods} [no generateContent]")
     except urllib.error.HTTPError as e:
         print(f"HTTP {e.code}: {e.read().decode()}")
     except Exception as e:
@@ -48,16 +48,21 @@ if __name__ == "__main__":
     print("=" * 60)
     print("GEMINI API DIAGNOSTIC")
     print("=" * 60)
-    print(f"API Key: {api_key[:8]}...{api_key[-4:] if len(api_key) > 12 else '***'}")
     print()
     
     # List available models
     list_models(api_key)
     print()
     
-    # Test known working models
-    test_models = ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-1.0-pro"]
-    print("Testing generateContent on known models:")
+    # Test confirmed working models from ListModels
+    test_models = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.1-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-flash-lite-latest"
+    ]
+    print("Testing generateContent on confirmed models:")
     for model in test_models:
         test_generate_content(api_key, model)
         print()

@@ -29,7 +29,7 @@ if (-not $apiKey -or $apiKey.Trim() -eq "") {
 # Set environment variables for this process only
 $env:GEMINI_API_KEY = $apiKey
 $env:LIFELINE_EXTRACTOR = "gemini"
-$env:GEMINI_MODEL = "gemini-1.5-flash"
+$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 # Clear the plaintext variable immediately after use
 $apiKey = $null

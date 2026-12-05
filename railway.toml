@@ -11,4 +11,4 @@ healthcheckTimeout = 100
 HOST = "0.0.0.0"
 PORT = "8000"
 LIFELINE_EXTRACTOR = "rules"
-# Set GEMINI_API_KEY and GEMINI_MODEL in Railway dashboard after deploy
+# Set GEMINI_API_KEY and GEMINI_MODEL=gemini-3.5-flash-lite in Railway dashboard after deploy

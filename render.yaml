@@ -14,4 +14,4 @@ services:
         value: 3.12
       - key: LIFELINE_EXTRACTOR
         value: rules
-      # Set GEMINI_API_KEY and GEMINI_MODEL in Render dashboard after deploy
+      # Set GEMINI_API_KEY and GEMINI_MODEL=gemini-3.5-flash-lite in Render dashboard after deploy

@@ -50,15 +50,17 @@ Set-Location "C:\Users\user\LIFELINE\LIFELINE_V3"; .\scripts\run_gemini_secure.p
 - Key never echoed, logged, or written to disk
 - Sets env vars in-memory only, runs smoke test, clears vars
 - Uses correct Python 3.12 path: `C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe`
-- Uses correct model: `gemini-1.5-flash` (free tier)
+- Uses correct model: `gemini-3.5-flash-lite` (free tier, confirmed available)
 
 Expected smoke test output:
 ```
-PASS gemini-1.5-flash [('road:R5', 'status', 'closed')] dropped=0
-PASS gemini-1.5-flash [('shelter:S1', 'free_places', '20')] dropped=0
-PASS gemini-1.5-flash [('zone:Z1', 'people_in_need', '30'), ('zone:Z1', 'vulnerable', '8'), ('zone:Z1', 'hazard', 'rising')] dropped=0
+PASS gemini-3.5-flash-lite [('road:R5', 'status', 'closed')] dropped=0
+PASS gemini-3.5-flash-lite [('shelter:S1', 'free_places', '20')] dropped=0
+PASS gemini-3.5-flash-lite [('zone:Z1', 'people_in_need', '30'), ('zone:Z1', 'vulnerable', '8'), ('zone:Z1', 'hazard', 'rising')] dropped=0
 FAIL INJECTION_QUARANTINED ... dropped=1
 ```
+
+**Fallback models** (if primary unavailable): `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`
 
 ## 🚀 PERMANENT DEPLOYMENT (Free, No Docker, No Billing)
 
