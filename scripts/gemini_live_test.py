@@ -9,7 +9,7 @@ from lifeline.extract import GeminiExtractor, ExtractionError, validate_claims
 from lifeline.pipeline import Session
 from lifeline import briefing as brf
 
-def test_connectivity(api_key: str, model: str) -> bool:
+def test_connectivity(api_key: str, model: str) -> tuple[bool, str]:
     """Test basic generateContent connectivity."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = {"contents": [{"parts": [{"text": "Respond with JSON: {\"ok\": true}"}]}],
@@ -18,10 +18,12 @@ def test_connectivity(api_key: str, model: str) -> bool:
         req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"}, method='POST')
         with urllib.request.urlopen(req, timeout=15) as r:
             if r.status == 200:
-                return True
-    except Exception:
-        pass
-    return False
+                return True, ""
+    except urllib.error.HTTPError as e:
+        return False, f"HTTP {e.code}: {e.read().decode()[:300]}"
+    except Exception as e:
+        return False, f"Exception: {e}"
+    return False, "Unknown error"
 
 def test_extraction(g: GeminiExtractor, gaz: dict) -> tuple[bool, list]:
     """Test extraction with all smoke test cases."""
@@ -43,6 +45,9 @@ def test_extraction(g: GeminiExtractor, gaz: dict) -> tuple[bool, list]:
         except ExtractionError as e:
             all_pass = False
             results.append((False, t, [], [f"{e.code}: {e.detail}"]))
+        except Exception as e:
+            all_pass = False
+            results.append((False, t, [], [f"Exception: {e}"]))
     return all_pass, results
 
 def test_briefing(s: Session, use_llm: bool) -> tuple[bool, str]:
@@ -66,10 +71,12 @@ def main():
     
     # 1. Connectivity
     print("1. Testing generateContent connectivity...", end=" ")
-    if test_connectivity(api_key, model):
+    conn_ok, conn_err = test_connectivity(api_key, model)
+    if conn_ok:
         print("OK")
     else:
-        print("FAIL - Model not accessible")
+        print("FAIL")
+        print(f"   Error: {conn_err}")
         return 1
     
     # 2. Setup session
