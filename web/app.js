@@ -433,15 +433,6 @@ function bindNav() {
 window.LIFELINE_TEST = { state: () => S, ui: () => ui, units: () => unitsNow(), net: () => netModel(), vb: () => ({ ...vb }), view: () => ui.view, setView };
 window.addEventListener("load", async () => {
   try { ui.lite = localStorage.getItem("lifeline-lite") === "1"; } catch (e) { }
-  /* net.js prepends <defs> before <svg>; inside HTML that leaves the SVG namespace,
-     so gradient/filter references resolve to nothing. Move the defs inside the SVG. */
-  const _netSvg = window.netSvg;
-  if (typeof _netSvg === "function") window.netSvg = (...args) => {
-    let html = _netSvg(...args);
-    html = html.replace('<feMergeNode in="b" in2="SourceGraphic" mode="normal"/>', '<feMergeNode in="b"/><feMergeNode in="SourceGraphic"/>');
-    const i = html.indexOf("<svg"), end = html.lastIndexOf("</svg>");
-    return i > 0 && end > i ? html.slice(i, end) + html.slice(0, i) + html.slice(end) : html;
-  };
   let rm = matchMedia("(prefers-reduced-motion: reduce)").matches; try { const v = localStorage.getItem("lifeline-rm"); if (v !== null) rm = v === "1"; } catch (e) { }
   setupMapInput(); setMotion(rm); $("#zlite").setAttribute("aria-pressed", ui.lite);
   bindNav();
