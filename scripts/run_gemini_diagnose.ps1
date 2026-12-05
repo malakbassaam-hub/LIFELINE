@@ -1,52 +1,63 @@
-<# 
+<#
 .SYNOPSIS
-Diagnose Gemini API connectivity and list available models.
-
-.DESCRIPTION
-Securely prompts for Gemini API key, then runs diagnostic to list available models
-and test generateContent endpoint. Key is never echoed, logged, or written to disk.
+List models available to the supplied Gemini key.
 
 .NOTES
-- Run from the LIFELINE_V3 directory
-- Requires GEMINI_API_KEY from Google AI Studio (https://aistudio.google.com)
-- Uses the correct Python 3.12 executable path
+For the complete live integration check, use .\scripts\run_gemini_live_test.ps1.
 #>
 
-# Prompt for API key with masked input
-Write-Host "Enter your Gemini API key (input is masked):" -ForegroundColor Cyan
-$secureKey = Read-Host -AsSecureString
-
-# Convert SecureString to plaintext only in memory
-$bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
-$apiKey = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
-[System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
-
-if (-not $apiKey -or $apiKey.Trim() -eq "") {
-    Write-Error "No API key entered. Aborting."
-    exit 1
-}
-
-# Set environment variable for this process only
-$env:GEMINI_API_KEY = $apiKey
-
-# Clear the plaintext variable immediately after use
+$ErrorActionPreference = "Stop"
+$secureKey = $null
+$bstr = [IntPtr]::Zero
 $apiKey = $null
+$exitCode = 1
+$previous = [Environment]::GetEnvironmentVariable("GEMINI_API_KEY", "Process")
 
-# Define the Python executable path
-$pythonExe = "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe"
+try {
+    $secureKey = Read-Host "Gemini API key (input is masked)" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+    $apiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr).Trim()
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    $bstr = [IntPtr]::Zero
+    $secureKey.Dispose()
+    $secureKey = $null
+    if ([string]::IsNullOrWhiteSpace($apiKey)) {
+        throw "No API key entered."
+    }
 
-# Verify Python exists
-if (-not (Test-Path $pythonExe)) {
-    Write-Error "Python not found at $pythonExe"
-    exit 1
+    $env:GEMINI_API_KEY = $apiKey
+    $apiKey = $null
+    $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
+    if ($launcher) {
+        $pythonExe = $launcher.Source
+        $pythonPrefix = @("-3")
+    } else {
+        $launcher = Get-Command python.exe -ErrorAction SilentlyContinue
+        if (-not $launcher) {
+            throw "Python launcher not found. Install Python 3.10+ and the Python launcher."
+        }
+        $pythonExe = $launcher.Source
+        $pythonPrefix = @()
+    }
+
+    & $pythonExe @pythonPrefix --version
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python launcher failed; install Python 3.10+ or repair the Python launcher."
+    }
+    & $pythonExe @pythonPrefix (Join-Path $PSScriptRoot "gemini_diagnose.py")
+    $exitCode = $LASTEXITCODE
+} catch {
+    Write-Host "Gemini model diagnostic blocked: $($_.Exception.Message)" -ForegroundColor Red
+    $exitCode = 1
+} finally {
+    if ($bstr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+    if ($secureKey) {
+        $secureKey.Dispose()
+    }
+    $apiKey = $null
+    [Environment]::SetEnvironmentVariable("GEMINI_API_KEY", $previous, "Process")
 }
 
-# Run the diagnostic
-Write-Host "`nRunning Gemini API diagnostic..." -ForegroundColor Green
-Set-Location "C:\Users\user\LIFELINE\LIFELINE_V3"
-& $pythonExe scripts/gemini_diagnose.py
-
-# Clear environment variable
-$env:GEMINI_API_KEY = $null
-
-Write-Host "`nDone. Environment variable cleared." -ForegroundColor Cyan
+exit $exitCode

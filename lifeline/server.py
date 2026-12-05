@@ -97,7 +97,8 @@ class Handler(BaseHTTPRequestHandler):
                 return s.snapshot()
             if path == "/api/health":
                 return {"ok": True, "version": __version__, "extractor": s.extractor.name, "synthetic_data": True,
-                        "llm_configured": s.extractor.name == "gemini"}
+                        "llm_configured": bool(getattr(s.extractor, "configured", False)),
+                        "model": getattr(s.extractor, "model", None)}
             if path == "/api/benchmark":
                 p = os.path.join(ROOT, "reports", "benchmark.json")
                 return json.load(open(p)) if os.path.exists(p) else {"available": False}

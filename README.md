@@ -16,5 +16,8 @@ Step-by-step with screenshots of the checks: `docs/WINDOWS_SETUP.md`. Tests: `py
 ## What is real
 Engine (evidence, conflicts, staleness, priority, planner, Decision Validity Engine, priority insertion, critic, approval, hash-chained ledger, injection quarantine, benchmark): built and tested. Gemini extraction and briefing: built with validation and fallbacks; **live calls NOT TESTED**. Windows run, deployment: **NOT TESTED**. See `reports/TEST_REPORT.md`, `docs/REMAINING_WORK.md`.
 
+## Optional live Gemini check
+Run `.\scripts\run_gemini_live_test.ps1` in PowerShell. It asks for the API key with masked input, runs a real `generateContent` request plus validated extraction and briefing checks, verifies injection quarantine and starts a short-lived local app process to confirm its health endpoint sees the same Gemini model configuration. The key stays in process environment variables and is never printed. This check is not a substitute for configuring `GEMINI_API_KEY` as a secret in the deployment environment. Gemini 3.5 Flash-Lite has free-tier input/output token pricing; quotas and project eligibility still apply. The test only reports success after real responses pass validation.
+
 ## Layout
 `lifeline/` engine + server | `web/` UI (city.js, map.js, focus.js, net.js, app.js) | `scenarios/` | `tests/` | `docs/` | `reports/` (results, screens, benchmark, performance) | `reference/` previous version (V2) kept untouched.

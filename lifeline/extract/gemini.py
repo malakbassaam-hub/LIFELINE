@@ -38,8 +38,9 @@ class GeminiExtractor:
     name = "gemini"
 
     def __init__(self, api_key=None, model=None, transport=None, timeout=15.0, retries=2, sleep=time.sleep):
-        self.key = api_key or os.environ.get("GEMINI_API_KEY", "")
-        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        self.key = (api_key if api_key is not None else os.environ.get("GEMINI_API_KEY", "")).strip()
+        selected_model = model if model is not None else os.environ.get("GEMINI_MODEL", "")
+        self.model = selected_model.strip() or "gemini-3.5-flash-lite"
         self.transport, self.timeout, self.retries, self.sleep = transport or http_transport, timeout, retries, sleep
 
     @property
@@ -70,13 +71,24 @@ class GeminiExtractor:
                 raise ExtractionError("NETWORK", str(e))
             if status == 200:
                 return raw
-            last = f"HTTP {status}"
+            last = self._http_error_detail(status, raw)
             if status in (429, 500, 502, 503, 504) and attempt < self.retries:
                 self.sleep(min(2 ** attempt, 4))
                 continue
             code = "QUOTA" if status == 429 else "AUTH" if status in (401, 403) else "HTTP_ERROR"
             raise ExtractionError(code, last)
         raise ExtractionError("HTTP_ERROR", last)
+
+    def _http_error_detail(self, status: int, raw: str) -> str:
+        try:
+            error = json.loads(raw).get("error", {})
+            message = error.get("message", "")
+            reason = error.get("status", "")
+            detail = " ".join(str(part) for part in (reason, message) if part)
+        except (ValueError, TypeError, AttributeError):
+            detail = raw
+        detail = detail.replace(self.key, "[REDACTED]").replace("\r", " ").replace("\n", " ").strip()
+        return f"HTTP {status}" + (f": {detail[:300]}" if detail else "")
 
     @staticmethod
     def _parse(raw: str) -> list:

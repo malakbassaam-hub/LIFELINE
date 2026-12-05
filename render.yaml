@@ -13,5 +13,8 @@ services:
       - key: PYTHON_VERSION
         value: 3.12
       - key: LIFELINE_EXTRACTOR
-        value: rules
-      # Set GEMINI_API_KEY and GEMINI_MODEL=gemini-3.5-flash-lite in Render dashboard after deploy
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false

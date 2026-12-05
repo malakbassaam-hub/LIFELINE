@@ -200,6 +200,29 @@ class TestGemini(unittest.TestCase):
                 g.extract(self.TEXT, scenario.gazetteer(scenario.load()))
             self.assertEqual(cm.exception.code, name)
 
+    def test_api_key_is_trimmed_and_sent_only_in_header(self):
+        seen = {}
+        def transport(url, body, headers, timeout):
+            seen.update(url=url, body=body, headers=headers)
+            return gem_resp(self.GOOD)
+        g = GeminiExtractor("  private-test-key \r\n", " gemini-3.5-flash-lite ", transport=transport)
+        result = g.extract(self.TEXT, scenario.gazetteer(scenario.load()))
+        self.assertNotIn("private-test-key", seen["url"])
+        self.assertEqual(seen["headers"]["x-goog-api-key"], "private-test-key")
+        self.assertEqual(result["mode"], "gemini:gemini-3.5-flash-lite")
+
+    def test_api_errors_keep_sanitized_google_detail(self):
+        secret = "private-test-key"
+        body = json.dumps({"error": {"status": "INVALID_ARGUMENT",
+                                     "message": f"Invalid key {secret}"}})
+        g = GeminiExtractor(secret, transport=lambda *a: (400, body), retries=0)
+        with self.assertRaises(ExtractionError) as cm:
+            g.extract(self.TEXT, scenario.gazetteer(scenario.load()))
+        self.assertEqual(cm.exception.code, "HTTP_ERROR")
+        self.assertIn("INVALID_ARGUMENT", cm.exception.detail)
+        self.assertIn("Invalid key [REDACTED]", cm.exception.detail)
+        self.assertNotIn(secret, cm.exception.detail)
+
     def test_no_key(self):
         with self.assertRaises(ExtractionError):
             GeminiExtractor("", transport=lambda *a: gem_resp([])).extract("x", {})
@@ -278,6 +301,27 @@ class TestHTTP(unittest.TestCase):
         self.assertEqual(self.call("/api/nope", {})[0], 404)
         self.assertEqual(self.call("/api/state", sid="other")[1]["plan"]["status"], "NO_PLAN")   # isolation
         self.assertEqual(self.call("/../etc/passwd")[0], 404)
+
+    def test_health_reports_server_gemini_configuration_without_key(self):
+        names = ("GEMINI_API_KEY", "GEMINI_MODEL", "LIFELINE_EXTRACTOR")
+        previous = {name: os.environ.get(name) for name in names}
+        secret = "server-test-key"
+        try:
+            os.environ["GEMINI_API_KEY"] = secret
+            os.environ["GEMINI_MODEL"] = "gemini-3.5-flash-lite"
+            os.environ["LIFELINE_EXTRACTOR"] = "gemini"
+            code, health = self.call("/api/health", sid="health-gemini-config")
+        finally:
+            for name, value in previous.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+        self.assertEqual(code, 200)
+        self.assertEqual(health["extractor"], "gemini")
+        self.assertTrue(health["llm_configured"])
+        self.assertEqual(health["model"], "gemini-3.5-flash-lite")
+        self.assertNotIn(secret, json.dumps(health))
 
     def test_static(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/") as r:
