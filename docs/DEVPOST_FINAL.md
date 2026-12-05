@@ -6,5 +6,6 @@
 **Agents.** Collector (LLM, guarded), Evidence Verifier, Planner, Validity Engine, Critic, Briefing writer. Planner drafts repairs autonomously; the critic gates them; a person approves.
 **Challenges.** Keeping the AI useful but never authoritative: every claim is checked against evidence; the engine stays deterministic and testable.
 **Measured results.** See reports/benchmark.md (synthetic, seeded; not real-world outcomes). 43 engine tests and 57 browser checks pass in our build environment.
+**Live demo:** https://know-adapter-agency-newton.trycloudflare.com (temporary Cloudflare tunnel; permanent deploy on Render/Fly/Railway via repo)
 **Limits (honest).** Synthetic data and city, greedy planner, one scenario, no live feeds, plan-based unit motion, not for real emergencies.
 **Built with.** Python, Gemini API (optional), SVG/JavaScript, Playwright (tests).

@@ -12,24 +12,48 @@ function netModel() {
   return { decs, keys: kl.map(k => keys.get(k)), reps: [...reps.values()].sort(), res, edges: [...uniq.values()], chSet, aff, ch };
 }
 const entOf = id => id.replace(/^[kr]:/, "");
+
 function netSvg(W, H) {
   const m = netModel(); if (!m.decs.length) return `<p class="sub">The network appears once a plan exists.</p>`;
-  const cols = { rep: .075, key: .31, dec: .57, res: .87 }, pos = {}, put = (arr, col, idf, w) => arr.forEach((a, i) => pos[idf(a)] = { x: cols[col] * W, y: 26 + i * ((H - 52) / Math.max(1, arr.length - 1 || 1)), w });
+  const cols = { rep: .075, key: .31, dec: .57, res: .87 };
+  const maxRows = Math.max(m.reps.length, m.keys.length, m.decs.length, m.res.length);
+  const rowH = Math.max(28, (H - 52) / Math.max(1, maxRows - 1));
+  const pos = {}, put = (arr, col, idf, w) => arr.forEach((a, i) => pos[idf(a)] = { x: cols[col] * W, y: 26 + i * rowH, w });
   put(m.reps, "rep", r => "rep:" + r, 74); put(m.keys, "key", k => "k:" + k.id, 150); put(m.decs, "dec", d => "dec:" + d.id, 84); put(m.res, "res", r => "r:" + r, 96);
   if (m.reps.length === 1) pos["rep:" + m.reps[0]].y = H / 2; if (m.keys.length === 1) pos["k:" + m.keys[0].id].y = H / 2;
   const anim = !ui.hist && S.impact && S.impact.needs_replan && Date.now() < (ui.animUntil || 0), hot = new Set();
+  
+  const defs = `
+    <defs>
+      <linearGradient id="edge-hot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB547"/><stop offset="0.5" stop-color="#FFD180"/><stop offset="1" stop-color="#FFB547"/></linearGradient>
+      <linearGradient id="edge-normal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b6a8a"/><stop offset="1" stop-color="#3a5a7a"/></linearGradient>
+      <filter id="node-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="node-glow-subtle" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b" in2="SourceGraphic" mode="normal"/></feMerge></filter>
+    </defs>
+  `;
+  
   const edgeSvg = m.edges.map(([a, b, kind], i) => { const A = pos[a], B = pos[b]; if (!A || !B) return "";
     const isHot = (kind === "dep" && m.chSet.has(entOf(a)) && m.aff.has(b.slice(4))) || (kind === "use" && m.aff.has(a.slice(4))); if (isHot) hot.add(a + ">" + b);
-    const x1 = A.x + A.w / 2, x2 = B.x - B.w / 2, mx = (x1 + x2) / 2, delay = (kind === "dep" ? 200 : 700) + (i % 9) * 55;
-    return `<path data-e1="${entOf(a)}" data-e2="${entOf(b)}" class="edge ${isHot ? "hot" : ""} ${isHot && anim ? "wave" : ""}" ${isHot && anim ? `style="animation-delay:${delay}ms"` : ""} d="M${x1},${A.y} C${mx},${A.y} ${mx},${B.y} ${x2},${B.y}" fill="none" stroke="${isHot ? "#FFB547" : "#4b6a8a"}" stroke-width="${isHot ? 1.8 : 1}" opacity="${isHot ? .9 : .28}"/>`; }).join("");
-  const node = (id, label, cls, st, w, sub) => { const p = pos[id]; return `<g class="nn ${cls}" data-ent="${entOf(id)}" transform="translate(${p.x - w / 2},${p.y - 11})" tabindex="0" role="button" aria-label="${esc(label)}"><rect width="${w}" height="22" rx="6" fill="#0d1d30" stroke="${st}" stroke-width="${st === "#35506d" ? 1 : 2}"/><text x="${w / 2}" y="15" text-anchor="middle" font-size="11" fill="#e8f1fb">${esc(label)}</text>${sub ? `<title>${esc(sub)}</title>` : ""}</g>`; };
-  let nodes = m.reps.map(r => { const rep = S.reports.find(x => x.id === r); return node("rep:" + r, r === "BASE" ? "Registry" : r, "n-rep", rep && rep.status === "quarantined" ? "#FF5263" : "#35506d", 74, rep ? rep.text : "Synthetic registry snapshot"); }).join("");
-  nodes += m.keys.map(k => { const [kd, i] = k.id.split(":"), l = kd === "road" ? `Road ${i}` : kd === "team" ? `Team ${tn(i)}` : nm(i).slice(0, 18), a = [...k.attrs][0], l2 = l + (a === "free_places" ? " places" : a === "people_in_need" ? " people" : ""), hotk = m.chSet.has(k.id), dis = S.conflicts.some(c => c.subject === k.id);
-    return node("k:" + k.id, (hotk ? "● " : dis ? "? " : "") + l2, "n-key", hotk ? "#FFB547" : dis ? "#FFB547" : "#35506d", 150, k.id); }).join("");
+    const x1 = A.x + A.w / 2, x2 = B.x - B.w / 2, mx = (x1 + x2) / 2, delay = (kind === "dep" ? 150 : 600) + (i % 7) * 60;
+    const stroke = isHot ? "url(#edge-hot)" : "url(#edge-normal)";
+    const sw = isHot ? 2.2 : 1.2;
+    const op = isHot ? .95 : .35;
+    return `<path data-e1="${entOf(a)}" data-e2="${entOf(b)}" class="edge ${isHot ? "hot" : ""} ${isHot && anim ? "wave" : ""}" ${isHot && anim ? `style="animation-delay:${delay}ms"` : ""} d="M${x1},${A.y} C${mx},${A.y} ${mx},${B.y} ${x2},${B.y}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" stroke-linecap="round"/>`; }).join("");
+  
+  const node = (id, label, cls, st, w, sub) => { const p = pos[id]; 
+    const isHotNode = m.chSet.has(entOf(id).replace(/^[^:]+:/, ""));
+    const glow = (cls === "n-key" && isHotNode) || (cls === "n-dec" && m.aff.has(entOf(id).replace(/^dec:/, ""))) ? 'filter="url(#node-glow)"' : 'filter="url(#node-glow-subtle)"';
+    return `<g class="nn ${cls}" data-ent="${entOf(id)}" transform="translate(${p.x - w / 2},${p.y - 11})" tabindex="0" role="button" aria-label="${esc(label)}" ${glow}><rect width="${w}" height="22" rx="6" fill="#0d1d30" stroke="${st}" stroke-width="${st === "#35506d" ? 1 : 2}"/><text x="${w / 2}" y="15" text-anchor="middle" font-size="11" fill="#e8f1fb">${esc(label)}</text>${sub ? `<title>${esc(sub)}</title>` : ""}</g>`; };
+  
+  let nodes = m.reps.map(r => { const rep = S.reports.find(x => x.id === r); return node("rep:" + r, r === "BASE" ? "Registry" : r, "n-rep", rep && rep.status === "quarantined" ? "#FF5263" : "#35506d", 74, rep ? rep.text.slice(0, 80) : "Synthetic registry snapshot"); }).join("");
+  nodes += m.keys.map(k => { const [kd, i] = k.id.split(":"), l = kd === "road" ? `Road ${i}` : kd === "team" ? `Team ${tn(i)}` : nm(i).slice(0, 20), a = [...k.attrs][0], l2 = l + (a === "free_places" ? " capacity" : a === "people_in_need" ? " people" : ""), hotk = m.chSet.has(k.id), dis = S.conflicts.some(c => c.subject === k.id);
+    return node("k:" + k.id, (hotk ? "⬤ " : dis ? "◷ " : "") + l2, "n-key", hotk ? "#FFB547" : dis ? "#FFB547" : "#35506d", 150, `${k.id}: ${[...k.attrs].join(", ")} (${k.ev.size} evidence)`); }).join("");
   nodes += m.decs.map(d => { const s = dst(d), c = { invalid: "#FF5263", blocked_unverified: "#FFB547", retime: "#60A5FA", stale_risk: "#FFB547" }[s] || "#43E5CA"; return node("dec:" + d.id, `${(ST[s] || ST.none).i} ${d.id} ${tn(d.team)}`, "n-dec " + (anim && m.aff.has(d.id) ? "pulsing" : ""), c, 84, d.rationale); }).join("");
-  nodes += m.res.map(r => { const [k, i] = r.split(":"), l = k === "team" ? `Team ${tn(i)}` : nm(i).slice(0, 15); return node("r:" + r, l, "n-res", "#35506d", 96, r); }).join("");
-  const heads = [["Reports", cols.rep], ["Evidence", cols.key], ["Decisions", cols.dec], ["Teams · zones · shelters", cols.res]].map(([t, x]) => `<text x="${x * W}" y="12" text-anchor="middle" font-size="10.5" fill="#8fa6bd">${t}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W, 520)}px" role="group" aria-label="Decision intelligence network">${heads}${edgeSvg}${nodes}</svg>`;
+  nodes += m.res.map(r => { const [k, i] = r.split(":"), l = k === "team" ? `Team ${tn(i)}` : nm(i).slice(0, 18); return node("r:" + r, l, "n-res", "#35506d", 96, r); }).join("");
+  
+  const heads = [["Reports", cols.rep], ["Evidence", cols.key], ["Decisions", cols.dec], ["Resources", cols.res]].map(([t, x]) => `<text x="${x * W}" y="10" text-anchor="middle" font-size="9" fill="#8fa6bd" font-weight="600">${t}</text>`).join("");
+  
+  return `${defs}<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W, 520)}px" role="group" aria-label="Decision intelligence network">${heads}${edgeSvg}${nodes}</svg>`;
 }
 function agentRail() {
   const last = {}; S.trace.forEach(t => { const k = /Collector/.test(t.agent) ? "Collector" : /Priority|Planner/.test(t.agent) ? "Planner" : /Validity/.test(t.agent) ? "Validity Engine" : /Critic/.test(t.agent) ? "Critic" : null; if (k && !last[k]) last[k] = t; });

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: lifeline
+    env: python
+    plan: free
+    buildCommand: "pip install --upgrade pip"
+    startCommand: "python run.py"
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 8000
+      - key: PYTHON_VERSION
+        value: 3.12
+      - key: LIFELINE_EXTRACTOR
+        value: rules
+      # Set GEMINI_API_KEY and GEMINI_MODEL in Render dashboard after deploy

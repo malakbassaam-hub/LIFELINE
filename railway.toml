@@ -1,0 +1,14 @@
+[build]
+builder = "nixpacks"
+buildCommand = "echo 'No build needed - stdlib only'"
+
+[deploy]
+startCommand = "python run.py"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 100
+
+[env]
+HOST = "0.0.0.0"
+PORT = "8000"
+LIFELINE_EXTRACTOR = "rules"
+# Set GEMINI_API_KEY and GEMINI_MODEL in Railway dashboard after deploy
