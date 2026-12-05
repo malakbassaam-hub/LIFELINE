@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1100" height="560" fill="#0B1725"/>
+<defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9z" fill="#4DE4C1"/></marker></defs>
+<g font-size="13" fill="#F3F7FF">
+<text x="30" y="34" font-size="20" font-weight="700" fill="#4DE4C1">LIFELINE architecture</text>
+<text x="30" y="54" fill="#A9BACD">Only the Collector and the optional Briefing writer may use a language model. Everything that decides is deterministic.</text>
+<g id="b" stroke="#26405c" fill="#142437" stroke-width="1.5">
+<rect x="30" y="90" width="150" height="70" rx="10"/><rect x="215" y="90" width="170" height="70" rx="10" stroke="#F59E0B"/>
+<rect x="420" y="90" width="170" height="70" rx="10"/><rect x="625" y="90" width="150" height="70" rx="10"/><rect x="810" y="90" width="150" height="70" rx="10"/>
+<rect x="215" y="210" width="170" height="70" rx="10"/><rect x="420" y="210" width="170" height="70" rx="10" stroke="#4DE4C1"/><rect x="625" y="210" width="150" height="70" rx="10"/><rect x="810" y="210" width="150" height="70" rx="10"/>
+<rect x="420" y="330" width="170" height="70" rx="10"/><rect x="625" y="330" width="150" height="70" rx="10"/><rect x="810" y="330" width="150" height="70" rx="10" stroke="#EF4444"/>
+<rect x="30" y="450" width="930" height="70" rx="10"/></g>
+<text x="105" y="118" text-anchor="middle">Reports</text><text x="105" y="138" text-anchor="middle" fill="#A9BACD">text, any source</text>
+<text x="300" y="118" text-anchor="middle" fill="#F59E0B">Collector</text><text x="300" y="138" text-anchor="middle" fill="#A9BACD">guard, dedupe, Gemini/rules,</text><text x="300" y="153" text-anchor="middle" fill="#A9BACD">grounded-claim check</text>
+<text x="505" y="118" text-anchor="middle">Evidence store</text><text x="505" y="138" text-anchor="middle" fill="#A9BACD">conflicts, staleness, trust</text>
+<text x="700" y="118" text-anchor="middle">World view</text><text x="700" y="138" text-anchor="middle" fill="#A9BACD">one place for all rules</text>
+<text x="885" y="118" text-anchor="middle">Priority analyst</text><text x="885" y="138" text-anchor="middle" fill="#A9BACD">declared tiers</text>
+<text x="300" y="238" text-anchor="middle">Adaptive planner</text><text x="300" y="258" text-anchor="middle" fill="#A9BACD">constrained, priority insertion</text>
+<text x="505" y="238" text-anchor="middle" fill="#4DE4C1">Decision Validity Engine</text><text x="505" y="258" text-anchor="middle" fill="#A9BACD">dependency snapshots, impact</text>
+<text x="700" y="238" text-anchor="middle">Draft re-plan</text><text x="700" y="258" text-anchor="middle" fill="#A9BACD">autonomous, not applied</text>
+<text x="885" y="238" text-anchor="middle">Briefing</text><text x="885" y="258" text-anchor="middle" fill="#A9BACD">template or Gemini, validated</text>
+<text x="505" y="358" text-anchor="middle">Plan + diff</text><text x="505" y="378" text-anchor="middle" fill="#A9BACD">kept, removed, added, why</text>
+<text x="700" y="358" text-anchor="middle">Human approval</text><text x="700" y="378" text-anchor="middle" fill="#A9BACD">revoked by new evidence</text>
+<text x="885" y="358" text-anchor="middle" fill="#EF4444">Independent critic</text><text x="885" y="378" text-anchor="middle" fill="#A9BACD">7 checks from raw evidence</text>
+<text x="495" y="478" text-anchor="middle">Hash-chained ledger and agent trace (every step above appends)</text>
+<text x="495" y="498" text-anchor="middle" fill="#A9BACD">Web UI: isometric digital twin, focus mode, live decision network, playback, crisis history, compare, verify queue, briefing, approval</text>
+<g stroke="#4DE4C1" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M180 125H213"/><path d="M385 125H418"/><path d="M590 125H623"/><path d="M775 125H808"/>
+<path d="M885 160V208"/><path d="M810 245H777"/><path d="M625 245H592"/><path d="M420 245H387"/><path d="M505 280V328"/><path d="M590 365H623"/><path d="M775 365H808"/></g></g></svg>

@@ -1,0 +1,47 @@
+{
+ "meta": {
+  "trials": 10,
+  "seed": 2026,
+  "synthetic_only": true,
+  "trials_with_violations": 10,
+  "note": "Synthetic seeded trials; ground truth from the independent critic. Not evidence of real-world outcomes."
+ },
+ "baseline": {
+  "trials_with_invalid_plan": 10,
+  "violating_decisions": 43,
+  "violating_decisions_per_trial": 4.3,
+  "people_assigned_to_invalid_missions": 396,
+  "invalid_decisions_detected": 0
+ },
+ "full_replan": {
+  "post_violations": 0,
+  "valid_decisions_preserved_pct": 42.3,
+  "people_served": 1035,
+  "median_ms": 1.48
+ },
+ "lifeline": {
+  "post_violations": 0,
+  "violation_detection_pct": 100.0,
+  "detection_precision_pct": 100.0,
+  "valid_decisions_preserved_pct": 60.6,
+  "valid_decisions_preserved_pct_priority_insertion_off": 100.0,
+  "untouched_decisions_preserved_pct": 100.0,
+  "people_served": 1035,
+  "median_assess_ms": 0.72,
+  "median_assess_and_replan_ms": 5.74,
+  "p95_assess_and_replan_ms": 19.23,
+  "trials_with_unserved_cases_reported": 3,
+  "no_route_claims_checked": 2,
+  "no_route_claims_wrong": 0
+ },
+ "priority": {
+  "trials": 100,
+  "seed": 7,
+  "priority_insertion_triggered": 73,
+  "tier1_sla_overrun_min_without": 12837,
+  "tier1_sla_overrun_min_with": 7290,
+  "lower_priority_missions_rescheduled": 327,
+  "critic_passed_all": true,
+  "people_served_equal": true
+ }
+}

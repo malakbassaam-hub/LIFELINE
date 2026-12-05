@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFELINE - Adaptive Crisis Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="intro" class="intro" hidden><div class="introbox">
+  <p class="eyebrow">LIFELINE · Adaptive Crisis Intelligence</p>
+  <h1>A good emergency plan can become a bad plan when reality changes.</h1>
+  <p>Watch a flood plan break and get repaired in about 20 seconds. Every move on the map comes from the real engine: evidence in, decisions out, a person approves.</p>
+  <div class="introbtn"><button class="btn primary big" id="introgo">▶ Watch it repair a plan</button><button class="btn big" id="introskip">Explore it myself</button></div>
+  <p class="fine">Synthetic data, fictional city. Decision support only; nothing is dispatched.</p></div></div>
+<a class="skip" href="#map">Skip to map</a>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" width="30" height="30"><circle cx="16" cy="16" r="14" fill="none" stroke="#4DE4C1" stroke-width="2"/><path d="M3 17h7l3-8 5 15 3-7h8" fill="none" stroke="#4DE4C1" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <div><b>LIFELINE</b><span>Adaptive Crisis Intelligence</span></div></div>
+  <div id="scen" class="scen"></div>
+  <div id="pills" class="pills"></div>
+</header>
+<div class="banner-syn" role="note"><b>Synthetic data.</b> Decision-support prototype for a fictional city. It never dispatches anyone and must not be used in a real emergency.</div>
+<main class="grid">
+  <aside class="left" aria-label="Scenario and intelligence">
+    <section class="card" id="stepper"></section>
+    <section class="card"><h2>Intelligence feed</h2><div id="feed" class="feed"></div></section>
+    <details class="card ctl" id="controls"><summary><h2>Scenario controls</h2></summary><div id="ctlbody"></div></details>
+  </aside>
+  <section class="center">
+    <div id="kpis" class="kpis"></div>
+    <div id="impact" aria-live="polite"></div>
+    <div class="mapwrap" id="mapwrap"><div id="hbanner" class="hbanner" hidden></div><div id="caption" class="caption" hidden></div>
+      <div id="mctl" class="mctl" role="toolbar" aria-label="Map controls"><button id="zin" aria-label="Zoom in" title="Zoom in">＋</button><button id="zout" aria-label="Zoom out" title="Zoom out">－</button><button id="zreset" aria-label="Reset view" title="Reset view">⟲ Reset</button><button id="zfull" aria-label="Fullscreen map" title="Fullscreen map">⛶</button>
+        <select id="zspeed" aria-label="Simulation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        <button id="zlite" aria-pressed="false" title="Lighter visuals for slower computers">Lite</button><button id="zmotion" aria-pressed="false" title="Reduce motion">Reduce motion</button><button id="zexit" hidden>✕ Exit focus</button></div>
+      <div id="ctx" class="ctx" hidden></div>
+      <svg id="map" viewBox="0 0 1044 800" role="img" aria-label="Isometric digital twin of the fictional city: roads, bridges, zones, shelters, teams and planned routes"></svg>
+      <div id="legend" class="legend"></div></div>
+    <div id="timeline" class="timeline"></div>
+    <div id="brief" class="brief"></div>
+  </section>
+  <aside class="right" aria-label="Plan, evidence and approval">
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div id="tabbody" class="tabbody"></div>
+    <section class="card approve" id="approve"></section>
+  </aside>
+</main>
+<div id="pop" class="pop" hidden></div>
+<div id="netmodal" class="modal" hidden role="dialog" aria-modal="true" aria-label="Decision intelligence network"><div class="modalbox"><div class="mh"><b>Decision intelligence network</b><button class="btn" id="netclose">✕ Close</button></div><div id="netbody" style="overflow:auto"></div></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/city.js"></script><script src="/app.js"></script><script src="/map.js"></script><script src="/focus.js"></script><script src="/net.js"></script>
+</body>
+</html>
