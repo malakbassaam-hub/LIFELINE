@@ -5,7 +5,7 @@
 4. **Self-check**: `& "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" -m unittest discover -s tests` → `OK`
 5. **Gemini (live)**: Create key at https://aistudio.google.com. In same PowerShell:
    `$env:GEMINI_API_KEY="YOUR_KEY"; $env:LIFELINE_EXTRACTOR="gemini"; & "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" scripts/gemini_smoke.py`
-   Expect PASS lines. If model rejected: `$env:GEMINI_MODEL="gemini-2.5-flash"` (or your key's model).
+   Expect PASS lines. If model rejected: `$env:GEMINI_MODEL="gemini-1.5-flash"` (or your key's model).
    Then `& "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" run.py` → pill shows `Gemini live: N ok`.
 6. **Slow computer?** Press **Lite** and **Reduce motion** on the map.
 7. **Optional browser tests**: `pip install playwright` → `playwright install chromium` → `& "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" tests/ui_check.py`
