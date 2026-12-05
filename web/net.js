@@ -29,7 +29,7 @@ function netSvg(W, H) {
   nodes += m.decs.map(d => { const s = dst(d), c = { invalid: "#FF5263", blocked_unverified: "#FFB547", retime: "#60A5FA", stale_risk: "#FFB547" }[s] || "#43E5CA"; return node("dec:" + d.id, `${(ST[s] || ST.none).i} ${d.id} ${tn(d.team)}`, "n-dec " + (anim && m.aff.has(d.id) ? "pulsing" : ""), c, 84, d.rationale); }).join("");
   nodes += m.res.map(r => { const [k, i] = r.split(":"), l = k === "team" ? `Team ${tn(i)}` : nm(i).slice(0, 15); return node("r:" + r, l, "n-res", "#35506d", 96, r); }).join("");
   const heads = [["Reports", cols.rep], ["Evidence", cols.key], ["Decisions", cols.dec], ["Teams · zones · shelters", cols.res]].map(([t, x]) => `<text x="${x * W}" y="12" text-anchor="middle" font-size="10.5" fill="#8fa6bd">${t}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W, 520)}px" role="img" aria-label="Decision intelligence network">${heads}${edgeSvg}${nodes}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W, 520)}px" role="group" aria-label="Decision intelligence network">${heads}${edgeSvg}${nodes}</svg>`;
 }
 function agentRail() {
   const last = {}; S.trace.forEach(t => { const k = /Collector/.test(t.agent) ? "Collector" : /Priority|Planner/.test(t.agent) ? "Planner" : /Validity/.test(t.agent) ? "Validity Engine" : /Critic/.test(t.agent) ? "Critic" : null; if (k && !last[k]) last[k] = t; });
@@ -39,7 +39,7 @@ function agentRail() {
 function tabNet() {
   const decs = S.plan.decisions; if (!decs.length) return `<p class="sub">Dependencies appear after a plan exists.</p>`;
   const ch = (S.impact && S.impact.changes) || [];
-  const cl = ch.map(c => `<tr><td>${esc(c.label)}<br><span class="sub">${esc(c.attr.replace("_", " "))}</span></td><td>${esc(String(c.before))} → <b>${esc(String(c.after))}</b><br>${chip(c.after_status === "disputed" ? "warn" : "ok", c.after_status)}</td><td>${c.affected.join(", ")} ${evChips(c.evidence_ids)}</td></tr>`).join("");
+  const cl = ch.map(c => `<tr><td>${esc(c.label)}<br><span class="sub">${esc(c.attr.replaceAll("_", " "))}</span></td><td>${esc(String(c.before))} → <b>${esc(String(c.after))}</b><br>${chip(c.after_status === "disputed" ? "warn" : "ok", c.after_status)}</td><td>${c.affected.join(", ")} ${evChips(c.evidence_ids)}</td></tr>`).join("");
   return `<h2>What changed</h2>${cl ? `<table><tr><th>Evidence</th><th>Change</th><th>Decisions hit</th></tr>${cl}</table>` : `<p class="sub">Nothing relied on by the plan has changed.</p>`}
    ${S.conflicts.length ? `<h2 style="margin-top:10px">Disputed evidence</h2>${S.conflicts.map(c => `<div class="tr">${chip("warn", "? " + esc(label(c.subject, c.attr, "")))} <span class="mute">${esc(c.note)}</span> ${evChips(c.evidence_ids)}<div class="mute">Planning treats it as ${esc(String(c.value))} until verified.</div></div>`).join("")}` : ""}
    <div class="h2row"><h2>Decision intelligence network</h2><button class="btn" id="netexp">⤢ Expand</button></div>${agentRail()}<p class="sub">Every line is a real relation: report → evidence → decision → team, zone, shelter. Click any node to focus it everywhere. Amber lines carry the change.</p><div style="overflow:auto">${netSvg(430, Math.max(260, Math.max(decs.length, netModel().keys.length) * 24))}</div>`;

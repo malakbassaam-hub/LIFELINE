@@ -123,3 +123,18 @@ svg text{font-family:var(--font)}
 #map.focus #g0,#map.focus #g2{opacity:.2}
 .ctx{width:300px;max-height:46%;font-size:12.5px}
 @media (max-width:820px){.center{order:-1}.left{order:1}.right{order:2}.kpis{order:2}}
+/* compact approval card + keyboard focus */
+.approve{padding:10px}
+.approve h2{margin-bottom:2px}
+.apstatus{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0}
+.apchecks{margin:2px 0}
+.apchecks summary,.apwarn summary{cursor:pointer;color:var(--mute);font-size:12.5px}
+.apchecks .checks{margin:6px 0 4px}
+.apchecks .viol{color:#ff8d8d;font-size:12px;margin:2px 0}
+.apwarn{margin:2px 0}
+.approve textarea{height:36px;margin:4px 0}
+.aprow{margin-top:2px}
+.apnote{margin:3px 0 0}
+.rep{cursor:pointer}
+.nn:focus-visible rect{stroke:#F3F7FF;stroke-width:2}
+@media (min-width:1251px){.right{max-height:calc(100vh - 112px)}}

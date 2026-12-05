@@ -33,7 +33,7 @@ const dst = d => (d.impact ? d.impact.status : "none");
 const chip = (cls, txt, extra = "") => `<span class="chip ${cls}" ${extra}>${txt}</span>`;
 const stChip = k => { const s = ST[k] || ST.none; return chip(s.c, `${s.i} ${s.t}`); };
 const evChips = ids => (ids || []).slice(0, 6).map(i => `<button class="chip" data-ev="${i}" title="Show evidence ${i}">${i}</button>`).join(" ");
-const label = (subject, attr, val) => { const [k, id] = subject.split(":"); const n = k === "road" ? `Road ${id}` : k === "team" ? `Team ${tn(id)}` : nm(id); return `${n} ${attr.replace("_", " ")} ${val === true ? "available" : val === false ? "unavailable" : val}`; };
+const label = (subject, attr, val) => { const [k, id] = subject.split(":"); const n = k === "road" ? `Road ${id}` : k === "team" ? `Team ${tn(id)}` : nm(id); return `${n} ${attr.replaceAll("_", " ")} ${val === true ? "available" : val === false ? "unavailable" : val}`; };
 
 const view = () => ui.hist ? { roads: ui.hist.roads, zones: ui.hist.zones, shelters: ui.hist.shelters, teams: ui.hist.teams, decisions: ui.hist.decisions }
   : { roads: S.geo.roads, zones: S.zones, shelters: S.shelters, teams: S.teams, decisions: S.plan.decisions };
@@ -55,7 +55,7 @@ function renderStepper() {
     <div class="row" style="display:flex;gap:6px"><button class="btn primary" id="go" style="flex:1" ${nx ? "" : "disabled"}>${nx ? `Run step ${nx.id}: ${esc(nx.title)}` : "Scenario complete"}</button><button class="btn" id="reset" title="Reset the scenario">Reset</button></div>
     <div class="row" style="display:flex;margin-top:6px"><button class="btn" id="auto" style="flex:1">${ui.auto ? "■ Stop autoplay" : "▶ Autoplay the whole story"}</button></div>
     <p class="sub" style="margin:8px 0 0">Every step runs the real engine. You can also change inputs at any time under Scenario controls.</p>`;
-  $("#go").onclick = async () => { const id = nx.id; const j = await act("/api/step"); if (j) ui.tab = { 1: "plan", 2: "plan", 3: "deps", 4: "plan", 5: "compare" }[id] || ui.tab; if (j) render(); };
+  $("#go").onclick = async () => { const id = nx.id; const j = await act("/api/step"); if (j) ui.tab = { 1: "plan", 2: "deps", 3: "deps", 4: "plan", 5: "compare" }[id] || ui.tab; if (j) render(); };
   $("#auto").onclick = () => ui.auto ? (ui.stop = true) : autoplay();
   $("#reset").onclick = async () => { ui.sel = ui.focus = ui.hist = null; ui.pt = 0; ui.playing = false; seen = new Set(); ui.tab = "plan"; await act("/api/reset"); };
 }
@@ -64,7 +64,7 @@ function renderFeed() {
     const fresh = !seen.has(r.id); seen.add(r.id);
     const sc = { extracted: ["ok", "✓ Evidence extracted"], duplicate: ["info", "⧉ Duplicate, counted once"], echo: ["info", "⧉ Copied text, not independent"], quarantined: ["bad", "⛔ Quarantined"], extraction_failed: ["bad", "✕ Extraction failed"], no_claims: ["warn", "○ No usable claims"] }[r.status] || ["info", r.status];
     if (fresh) ui.fresh.push(r.id);
-    return `<article class="rep ${r.status === "quarantined" ? "q" : ""} ${fresh ? "fresh" : ""}" data-ent="rep:${r.id}" data-rep="${r.id}"><div class="h"><b>${esc(r.id)}</b> ${esc(SRC[r.source_class] || r.source_class)} · ${esc(r.source_id)} · ${T(r.received_at)} ${chip(sc[0], sc[1])}</div>
+    return `<article class="rep ${r.status === "quarantined" ? "q" : ""} ${fresh ? "fresh" : ""}" data-ent="rep:${r.id}" data-rep="${r.id}" tabindex="0"><div class="h"><b>${esc(r.id)}</b> ${esc(SRC[r.source_class] || r.source_class)} · ${esc(r.source_id)} · ${T(r.received_at)} ${chip(sc[0], sc[1])}</div>
       <p>${esc(r.text)}</p>${r.note ? `<div class="n">${esc(r.note)}</div>` : ""}
       <div class="claims">${r.claims.map(c => `<button class="chip" data-ev="${c.evidence_id}" title="Open evidence ${c.evidence_id}">${esc(label(c.subject, c.attr, c.value))}</button>`).join("")}</div>
       ${r.extractor ? `<div class="n" style="color:var(--mute)">Extractor: ${esc(r.extractor)}</div>` : ""}</article>`;
@@ -101,18 +101,26 @@ function renderKpis() {
 }
 function renderImpact() {
   const im = S.impact, el = $("#impact"), st = S.plan.status;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+  const joinAnd = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + (a.length > 2 ? "," : "") + " and " + a[a.length - 1];
   if (!S.plan.decisions.length && !S.plan.unserved.length) { el.innerHTML = `<div class="impact info"><p>No plan yet. Run step 1 to collect the first reports and build an initial plan.</p></div>`; return; }
   if (im && im.needs_replan) {
     const c = im.counts, bad = (c.invalid || 0) + (c.blocked_unverified || 0), tot = S.plan.decisions.length;
-    el.innerHTML = `<div class="impact bad"><p><b>▲ Plan ${S.plan.id} is no longer safe to approve.</b> ${bad} of ${tot} decisions are affected (${im.people_at_risk} people), ${c.retime || 0} will shift in time, and ${c.unchanged || 0} are untouched. ${im.uncovered.length ? `${im.uncovered.length} zone(s) have uncovered demand.` : ""}</p>
+    const retime = c.retime || 0, stale = c.stale_risk || 0, still = c.still_valid || 0, unchanged = c.unchanged || 0;
+    const bits = [`${bad} of ${tot} decisions ${bad === 1 ? "is" : "are"} affected (${im.people_at_risk} people)`];
+    if (retime) bits.push(`${plural(retime, "decision")} will shift in time`);
+    if (stale) bits.push(`${plural(stale, "decision")} rely on stale evidence`);
+    if (still) bits.push(`${plural(still, "decision")} ${still === 1 ? "was" : "were"} re-checked and remain valid`);
+    bits.push(`${unchanged} ${unchanged === 1 ? "is" : "are"} untouched`);
+    el.innerHTML = `<div class="impact bad"><p><b>▲ Plan ${S.plan.id} is no longer safe to approve.</b> ${joinAnd(bits)}. ${im.uncovered.length ? `${plural(im.uncovered.length, "zone")} ${im.uncovered.length === 1 ? "has" : "have"} uncovered demand.` : ""}</p>
       <button class="btn" id="seeimp">See what changed</button><button class="btn primary" id="doreplan">${S.draft ? "Accept draft re-plan" : "Re-plan affected decisions"}</button>
-      ${S.draft ? `<div class="draftline">◆ <b>Draft prepared automatically</b>, critic ${S.draft.review_passed ? "✓ passed" : "✕ rejected"}: keeps ${S.draft.kept}, replaces ${S.draft.removed}, adds ${S.draft.added}${S.draft.preempted ? `, reschedules ${S.draft.preempted} lower-priority mission(s)` : ""}. Violet dotted routes on the map preview it. Nothing changes until a person accepts.</div>` : ""}</div>`;
+      ${S.draft ? `<div class="draftline">◆ <b>Draft prepared automatically</b>, critic ${S.draft.review_passed ? "✓ passed" : "✕ rejected"}: keeps ${S.draft.kept}, replaces ${S.draft.removed}, adds ${S.draft.added}${S.draft.preempted ? `, reschedules ${plural(S.draft.preempted, "lower-priority mission")}` : ""}. Violet dotted routes on the map preview it. Nothing changes until a person accepts.</div>` : ""}</div>`;
     $("#seeimp").onclick = () => { ui.tab = "deps"; renderTabs(); }; $("#doreplan").onclick = () => act("/api/replan").then(() => { ui.tab = "compare"; render(); });
   } else if (S.diff && st !== "NO_PLAN") {
     const d = S.diff;
     el.innerHTML = `<div class="impact ok"><p><b>✓ Plan ${S.plan.id} replaces ${"P" + d.old_version}.</b> ${d.kept.length} decisions kept, ${d.removed.length} removed, ${d.added.length} added. Every untouched decision was preserved (${d.unchanged_preserved}/${d.unchanged_total}).</p><button class="btn" id="seecmp">Compare plans</button></div>`;
     $("#seecmp").onclick = () => { ui.tab = "compare"; renderTabs(); };
-  } else el.innerHTML = `<div class="impact ok"><p><b>✓ All ${S.plan.decisions.length} decisions rely on current evidence.</b> ${S.plan.unserved.length ? S.plan.unserved.length + " case(s) cannot be served yet (see Plan)." : ""}</p></div>`;
+  } else el.innerHTML = `<div class="impact ok"><p><b>✓ All ${S.plan.decisions.length} decisions rely on current evidence.</b> ${S.plan.unserved.length ? `${plural(S.plan.unserved.length, "case")} cannot be served yet (see Plan).` : ""}</p></div>`;
 }
 
 /* ---------------- tabs ---------------- */
@@ -174,14 +182,17 @@ function renderApprove() {
   const needs = S.impact && S.impact.needs_replan, warn = rv.warnings.length;
   const can = rv.passed && !needs && (!warn || ui.ack);
   const stl = { pending: ["info", "Awaiting decision"], approved: ["ok", "Approved"], rejected: ["bad", "Rejected"], review_requested: ["warn", "Review requested"], revoked: ["bad", "Approval revoked by new evidence"], blocked: ["bad", "Blocked by critic"], none: ["info", "-"] }[a.state];
-  el.innerHTML = `<h2>Human approval · Independent critic</h2><div>${chip(stl[0], stl[1])} ${chip(rv.passed ? "ok" : "bad", rv.passed ? "✓ Critic: all checks pass" : `✕ Critic: ${rv.violations.length} violation(s)`)} ${warn ? chip("warn", `⚠ ${warn} warning(s)`) : ""}</div>
-   <div class="checks">${rv.checks.map(c => `<span class="${c.passed ? "" : "f"}">${c.passed ? "✓" : "✕"} ${c.id} ${esc(c.label)}</span>`).join("")}</div>
-   ${rv.violations.slice(0, 3).map(v => `<div class="n" style="color:#ff8d8d;font-size:12px">✕ ${esc(v.text)}</div>`).join("")}
-   ${warn ? `<details><summary class="sub">Show warnings</summary>${rv.warnings.slice(0, 12).map(w => `<div class="sub">⚠ ${esc(w.text)}</div>`).join("")}</details><label class="ack"><input type="checkbox" id="ack" ${ui.ack ? "checked" : ""}> I have read the warnings</label>` : ""}
+  el.innerHTML = `<h2>Human approval · Independent critic</h2>
+   <div class="apstatus">${chip(stl[0], stl[1])} ${chip(rv.passed ? "ok" : "bad", rv.passed ? "✓ Critic: all checks pass" : `✕ Critic: ${rv.violations.length} violation(s)`)} ${warn ? chip("warn", `⚠ ${warn} warning(s)`) : ""}</div>
+   <details class="apchecks"><summary>${rv.passed ? "✓ Critic checks" : `✕ Critic violations (${rv.violations.length})`} · show details</summary>
+     <div class="checks">${rv.checks.map(c => `<span class="${c.passed ? "" : "f"}">${c.passed ? "✓" : "✕"} ${c.id} ${esc(c.label)}</span>`).join("")}</div>
+     ${rv.violations.slice(0, 3).map(v => `<div class="viol">✕ ${esc(v.text)}</div>`).join("")}
+   </details>
+   ${warn ? `<details class="apwarn"><summary>⚠ ${warn} warning(s) — show</summary>${rv.warnings.slice(0, 12).map(w => `<div class="sub">⚠ ${esc(w.text)}</div>`).join("")}</details><label class="ack"><input type="checkbox" id="ack" ${ui.ack ? "checked" : ""}> I have read the warnings</label>` : ""}
    <textarea id="note" placeholder="Decision note (kept in the ledger)">${esc(ui.note)}</textarea>
-   <div class="row"><button class="btn primary" id="ap" ${can ? "" : "disabled"}>Approve plan</button><button class="btn" id="rq">Request review</button><button class="btn danger" id="rj">Reject</button></div>
-   ${!can ? `<p class="sub" style="margin:6px 0 0">${needs ? "Re-plan first: new evidence affects this plan." : !rv.passed ? "The critic rejected this plan." : "Acknowledge the warnings to approve."}</p>` : ""}
-   <p class="sub" style="margin:6px 0 0">Approving records a decision in the ledger. It does not dispatch anyone.</p>`;
+   <div class="row aprow"><button class="btn primary" id="ap" ${can ? "" : "disabled"}>Approve plan</button><button class="btn" id="rq">Request review</button><button class="btn danger" id="rj">Reject</button></div>
+   ${!can ? `<p class="sub apnote">${needs ? "Re-plan first: new evidence affects this plan." : !rv.passed ? "The critic rejected this plan." : "Acknowledge the warnings to approve."}</p>` : ""}
+   <p class="sub apnote">Approving records a decision in the ledger. It does not dispatch anyone.</p>`;
   const ack = $("#ack"); if (ack) ack.onchange = () => { ui.ack = ack.checked; renderApprove(); };
   $("#note").oninput = e => ui.note = e.target.value;
   const dec = action => act("/api/decide", { action, note: ui.note, acknowledge: ui.ack }).then(j => { if (j) { ui.note = ""; ui.ack = false; if (action === "approve") { ui.mode = "play"; ui.pt = 0; ui.playing = true; ui.lastTs = 0; ui.hist = null; $("#caption").hidden = false; $("#caption").textContent = `Plan ${S.plan.id} approved by a person. In the simulation, teams now follow the new routes.`; setTimeout(() => $("#caption").hidden = true, 4500); requestAnimationFrame(tick); } render(); } });
@@ -207,7 +218,9 @@ function renderBrief() {
 const mins = () => { const o = {}; S.geo.roads.forEach(r => o[r.id] = r.minutes); return o; };
 function maxT() { return Math.max(10, ...S.plan.decisions.map(d => d.end)); }
 function tick(ts) {
-  if (!ui.playing) return; const dt = ui.lastTs ? (ts - ui.lastTs) / 1000 : 0; ui.lastTs = ts;
+  if (!ui.playing) return;
+  if (S.impact && S.impact.needs_replan) { ui.playing = false; ui.lastTs = 0; renderTimeline(); return; }
+  const dt = ui.lastTs ? (ts - ui.lastTs) / 1000 : 0; ui.lastTs = ts;
   ui.pt = Math.min(maxT(), ui.pt + dt * 9 * ui.speed); drawUnits();
   const sl = $("#tl"), lb = $("#tllab"); if (sl) sl.value = ui.pt; if (lb) lb.textContent = "T+" + Math.round(ui.pt) + " min after dispatch";
   if (ui.pt >= maxT()) { ui.playing = false; ui.lastTs = 0; renderTimeline(); return; }
@@ -215,15 +228,21 @@ function tick(ts) {
 }
 /* ---------------- timeline ---------------- */
 function renderTimeline() {
-  const el = $("#timeline"), now = S.timeline.now, hasPlan = S.plan.decisions.length > 0;
-  const hist = ui.mode === "hist";
+  const el = $("#timeline"), now = S.timeline.now, hist = ui.mode === "hist";
+  const hasPlan = S.plan.decisions.length > 0;
+  const unsafe = !!(S.impact && S.impact.needs_replan);
+  const approved = !!(S.approval && S.approval.state === "approved");
+  const canPlay = hasPlan && !unsafe;
+  if (unsafe && ui.playing) { ui.playing = false; ui.lastTs = 0; }
+  const playLabel = unsafe ? "⏸ Re-plan first" : ui.playing ? "⏸ Pause" : approved ? "▶ Play" : "▶ Preview plan";
+  const sub = unsafe ? "Re-plan first: this plan is affected by new evidence, so the simulation is paused." : approved ? "Teams move along the approved plan using each mission's real start, pickup and shelter times." : "Preview only: this simulates the plan. In the field, nothing moves until a person approves.";
   el.innerHTML = `<div class="top"><div class="seg" role="group" aria-label="Timeline mode"><button data-mode="play" aria-pressed="${!hist}">Mission playback</button><button data-mode="hist" aria-pressed="${hist}">Crisis history</button></div>
     ${hist ? `<input id="tl" type="range" min="0" max="${now}" step="1" value="${ui.t ?? now}" aria-label="Scenario time"><span id="tllab" class="sub" style="margin:0">${ui.hist ? "T+" + ui.hist.t + " (past)" : "T+" + now + " (live)"}</span>`
-      : `<button class="btn" id="tlplay" ${hasPlan ? "" : "disabled"}>${ui.playing ? "⏸ Pause" : "▶ Play"}</button><input id="tl" type="range" min="0" max="${maxT()}" step="1" value="${ui.pt}" ${hasPlan ? "" : "disabled"} aria-label="Minutes after dispatch"><span id="tllab" class="sub" style="margin:0">T+${Math.round(ui.pt)} min after dispatch</span>`}</div>
-    ${hist ? `<div class="track">${S.timeline.events.map(e => `<button style="left:${now ? 100 * e.at / now : 0}%" data-at="${e.at}" title="T+${e.at} ${esc(e.kind)} ${esc(e.id)} ${esc(e.text || "")}">${e.kind === "report" ? `<span class="dot ${e.status === "quarantined" ? "q" : e.status === "duplicate" || e.status === "echo" ? "d" : ""}"></span>` : `<span class="flag">${e.kind === "plan" ? "⚑ " + e.id : e.id === "approved" ? "✓" : "✕"}</span>`}</button>`).join("")}</div>` : `<p class="sub" style="margin:4px 0 0">Teams move along the planned routes using each mission's real start, pickup and shelter times.</p>`}`;
+      : `<button class="btn" id="tlplay" ${canPlay ? "" : "disabled"}>${playLabel}</button><input id="tl" type="range" min="0" max="${maxT()}" step="1" value="${ui.pt}" ${canPlay ? "" : "disabled"} aria-label="Minutes after dispatch"><span id="tllab" class="sub" style="margin:0">T+${Math.round(ui.pt)} min after dispatch</span>`}</div>
+    ${hist ? `<div class="track">${S.timeline.events.map(e => `<button style="left:${now ? 100 * e.at / now : 0}%" data-at="${e.at}" title="T+${e.at} ${esc(e.kind)} ${esc(e.id)} ${esc(e.text || "")}">${e.kind === "report" ? `<span class="dot ${e.status === "quarantined" ? "q" : e.status === "duplicate" || e.status === "echo" ? "d" : ""}"></span>` : `<span class="flag">${e.kind === "plan" ? "⚑ " + e.id : e.id === "approved" ? "✓" : "✕"}</span>`}</button>`).join("")}</div>` : `<p class="sub" style="margin:4px 0 0">${sub}</p>`}`;
   el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { ui.mode = b.dataset.mode; ui.playing = false; if (ui.mode === "play") ui.hist = null; renderMap(); renderTimeline(); });
   const sl = $("#tl"), pl = $("#tlplay");
-  if (pl) pl.onclick = () => { if (ui.pt >= maxT()) ui.pt = 0; ui.playing = !ui.playing; ui.lastTs = 0; renderTimeline(); if (ui.playing) requestAnimationFrame(tick); };
+  if (pl) pl.onclick = () => { if (!canPlay) return; if (ui.pt >= maxT()) ui.pt = 0; ui.playing = !ui.playing; ui.lastTs = 0; renderTimeline(); if (ui.playing) requestAnimationFrame(tick); };
   if (sl && !hist) sl.oninput = () => { ui.pt = +sl.value; ui.playing = false; drawUnits(); $("#tllab").textContent = "T+" + Math.round(ui.pt) + " min after dispatch"; };
   if (sl && hist) sl.oninput = () => { const t = +sl.value; ui.t = t; clearTimeout(ui.dbt); ui.dbt = setTimeout(() => goTo(t), 90); };
   el.querySelectorAll("[data-at]").forEach(b => b.onclick = () => goTo(+b.dataset.at));
@@ -239,7 +258,7 @@ async function goTo(t) {
 async function autoplay() {
   if (ui.auto) return; ui.auto = true; ui.stop = false; ui.hist = null; ui.playing = false; clearFocus();
   if (S.meta.phases.some(p => p.done)) { seen = new Set(); await act("/api/reset"); }
-  const wait = { 1: 3800, 2: 5200, 3: 4200, 4: 4200, 5: 2200 }, cap = $("#caption"), tabs = { 1: "plan", 2: "plan", 3: "deps", 4: "plan", 5: "compare" };
+  const wait = { 1: 3800, 2: 5200, 3: 4200, 4: 4200, 5: 2200 }, cap = $("#caption"), tabs = { 1: "plan", 2: "deps", 3: "deps", 4: "plan", 5: "compare" };
   while (S.meta.next && !ui.stop) {
     const id = S.meta.next.id, j = await act("/api/step"); if (!j) break;
     ui.tab = tabs[id]; ui.sel = null; render();
@@ -263,6 +282,14 @@ function setupIntro() {
 /* ---------------- evidence popover + boot ---------------- */
 document.addEventListener("click", e => { const b = e.target.closest("[data-ev]"); if (b && S) setFocus("ev", b.dataset.ev); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#netmodal").hidden) $("#netmodal").hidden = true; else if (ui.sel) clearFocus(); } });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const t = e.target instanceof Element ? e.target : null; if (!t) return;
+  if (t.closest("button, a, input, textarea, select, summary, [contenteditable]")) return;
+  const el = t.closest("[data-sel],[data-rep],[data-ent]"); if (!el || el.closest("#map")) return;
+  if (!el.hasAttribute("tabindex")) return;
+  e.preventDefault(); el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+});
 window.LIFELINE_TEST = { state: () => S, ui: () => ui, units: () => unitsNow(), net: () => netModel(), vb: () => ({ ...vb }) };
 window.addEventListener("load", async () => {
   try { ui.lite = localStorage.getItem("lifeline-lite") === "1"; } catch (e) { }

@@ -23,7 +23,7 @@ function stateOf(r) { return r.state === "verified" || r.state === "unverified" 
 function renderMap() {
   initMap(); const M = view(), N = gz, ht = ui.hist;
   const imp = !ht && S.impact && S.impact.needs_replan ? S.impact : null, sig = imp ? imp.changes.map(c => c.subject + c.after).join("|") : "";
-  if (sig && ui.animSig !== sig) { ui.animSig = sig; ui.animUntil = Date.now() + 4500; } if (!sig) ui.animSig = "";
+  if (sig && ui.animSig !== sig) { ui.animSig = sig; ui.animUntil = Date.now() + 6500; } if (!sig) ui.animSig = "";
   const anim = !!sig && Date.now() < ui.animUntil;
   const order = {}; if (imp) imp.changes.forEach((c, i) => c.affected.forEach(id => { if (!(id in order)) order[id] = i; }));
   /* ---- g1: roads, bridges, flood ---- */
