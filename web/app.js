@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let SID; try { SID = localStorage.getItem("lifeline-session"); if (!SID) { SID = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("lifeline-session", SID); } } catch (e) { SID = "s" + Date.now(); }
 let S = null, seen = new Set();
-const ui = { tab: "plan", sel: null, focus: null, ack: false, note: "", open: new Set(), busy: false, speed: 1, lite: false, fresh: [], animUntil: 0, mode: "play", pt: 0, playing: false, hist: null, t: null, animSig: "", briefAll: false, auto: false, stop: false };
+const ui = { view: "overview", intelFilter: "all", tab: "plan", sel: null, focus: null, ack: false, note: "", open: new Set(), busy: false, speed: 1, lite: false, fresh: [], animUntil: 0, mode: "play", pt: 0, playing: false, hist: null, t: null, animSig: "", briefAll: false, auto: false, stop: false };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ST = {
   unchanged: { i: "✓", t: "Still valid", c: "ok" }, still_valid: { i: "✓", t: "Re-checked, still valid", c: "ok" },
@@ -38,38 +38,120 @@ const label = (subject, attr, val) => { const [k, id] = subject.split(":"); cons
 const view = () => ui.hist ? { roads: ui.hist.roads, zones: ui.hist.zones, shelters: ui.hist.shelters, teams: ui.hist.teams, decisions: ui.hist.decisions }
   : { roads: S.geo.roads, zones: S.zones, shelters: S.shelters, teams: S.teams, decisions: S.plan.decisions };
 /* ---------------- render ---------------- */
+const VIEWS = new Set(["overview", "map", "intel", "network", "plans", "agents", "audit"]);
+const VIEW_FOR_STEP = { 1: "plans", 2: "map", 3: "network", 4: "plans", 5: "plans" };
+function setView(v) {
+  if (!VIEWS.has(v)) return;
+  ui.view = v; applyView(); window.scrollTo({ top: 0 });
+}
+function applyView() {
+  const v = ui.view;
+  document.querySelectorAll(".view").forEach(el => el.hidden = el.dataset.view !== v);
+  document.querySelectorAll("#mainnav [data-view]").forEach(b => {
+    const on = b.dataset.view === v;
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  const vs = $("#viewselect"); if (vs && vs.value !== v) vs.value = v;
+  const mw = $("#mapwrap");
+  const slot = v === "map" ? $("#live-map-slot") : v === "audit" ? $("#audit-map-slot") : $("#overview-map-slot");
+  if (mw && slot && mw.parentElement !== slot) slot.appendChild(mw);
+  if (mw) { mw.classList.toggle("preview", v === "overview"); mw.classList.toggle("auditmap", v === "audit"); }
+  const tl = $("#timeline");
+  const tslot = v === "audit" ? $("#audit-timeline-slot") : $("#map-timeline-slot");
+  if (tl && tslot && tl.parentElement !== tslot) tslot.appendChild(tl);
+  const ctx = $("#ctx");
+  if (ctx && mw) {
+    if (["overview", "map", "audit"].includes(v)) { if (ctx.parentElement !== mw) mw.appendChild(ctx); ctx.classList.remove("ctx-global"); }
+    else { if (ctx.parentElement !== document.body) document.body.appendChild(ctx); ctx.classList.add("ctx-global"); }
+  }
+}
 function render() {
   if (!S) return;
-  renderTop(); renderStepper(); renderFeed(); bindFeed(); renderControls(); renderKpis(); renderImpact(); renderBrief(); renderMap(); renderTimeline(); renderTabs(); renderApprove();
+  renderTop(); renderStepper(); renderOverview(); renderFeed(); bindFeed(); renderIntel(); renderControls(); renderKpis(); renderImpact(); renderBrief(); renderMap(); renderMapStatus(); renderTimeline(); renderTabs(); renderApprove(); renderNetwork(); renderAgents(); renderAudit(); applyView();
 }
 function renderTop() {
   const m = S.meta, p = PLAN[S.plan.status] || PLAN.NO_PLAN, ex = m.extractor;
-  $("#scen").innerHTML = `<b>${esc(m.name)}</b> in ${esc(m.city)}`;
-  $("#pills").innerHTML = `<span class="pill info" title="Scenario clock">◷ Scenario clock ${T(m.now)} min</span>
+  $("#scen").innerHTML = `<b>${esc(m.name)}</b><span>${esc(m.city)}</span>`;
+  $("#pills").innerHTML = `<span class="pill info" title="Scenario clock">◷ ${T(m.now)}</span>
     <span class="pill ${p[1]}">${p[1] === "ok" ? "●" : p[1] === "bad" ? "▲" : "○"} ${p[0]}</span>
     <span class="pill ${ex.live && ex.state === "ok" ? "ok" : "warn"}" title="${esc(ex.label)}">${ex.live ? "◆" : "○"} ${esc(ex.status)}</span>`;
 }
+async function runNext(goToView) {
+  const nx = S && S.meta.next; if (!nx) return;
+  const id = nx.id, j = await act("/api/step"); if (!j) return;
+  ui.tab = { 1: "plan", 2: "deps", 3: "verify", 4: "plan", 5: "compare" }[id] || ui.tab;
+  if (goToView) ui.view = VIEW_FOR_STEP[id] || ui.view;
+  render();
+}
 function renderStepper() {
   const m = S.meta, nx = m.next;
-  $("#stepper").innerHTML = `<h2>Guided scenario</h2><ol class="steps">${m.phases.map((p, i) => `<li class="${p.done ? "done" : nx && nx.id === p.id ? "next" : ""}"><span class="dot">${p.done ? "✓" : p.id}</span>${esc(p.title)}</li>`).join("")}</ol>
-    <div class="row" style="display:flex;gap:6px"><button class="btn primary" id="go" style="flex:1" ${nx ? "" : "disabled"}>${nx ? `Run step ${nx.id}: ${esc(nx.title)}` : "Scenario complete"}</button><button class="btn" id="reset" title="Reset the scenario">Reset</button></div>
-    <div class="row" style="display:flex;margin-top:6px"><button class="btn" id="auto" style="flex:1">${ui.auto ? "■ Stop autoplay" : "▶ Autoplay the whole story"}</button></div>
-    <p class="sub" style="margin:8px 0 0">Every step runs the real engine. You can also change inputs at any time under Scenario controls.</p>`;
-  $("#go").onclick = async () => { const id = nx.id; const j = await act("/api/step"); if (j) ui.tab = { 1: "plan", 2: "deps", 3: "deps", 4: "plan", 5: "compare" }[id] || ui.tab; if (j) render(); };
+  $("#stepper").innerHTML = `<ol class="steps" aria-label="Guided scenario">${m.phases.map(p => `<li class="${p.done ? "done" : nx && nx.id === p.id ? "next" : ""}"><span class="dot">${p.done ? "✓" : p.id}</span><span>${esc(p.title)}</span></li>`).join("")}</ol>
+    <div class="scenario-actions"><button class="btn primary" id="go" ${nx ? "" : "disabled"}>${nx ? `Run step ${nx.id}` : "Scenario complete"}</button><button class="btn" id="auto">${ui.auto ? "■ Stop" : "▶ Autoplay"}</button><button class="btn ghost" id="reset" title="Reset the scenario">Reset</button></div>`;
+  $("#go").onclick = () => runNext(ui.view === "overview");
   $("#auto").onclick = () => ui.auto ? (ui.stop = true) : autoplay();
-  $("#reset").onclick = async () => { ui.sel = ui.focus = ui.hist = null; ui.pt = 0; ui.playing = false; seen = new Set(); ui.tab = "plan"; await act("/api/reset"); };
+  $("#reset").onclick = async () => { ui.sel = ui.focus = ui.hist = null; ui.pt = 0; ui.playing = false; seen = new Set(); ui.tab = "plan"; ui.view = "overview"; await act("/api/reset"); };
+}
+function renderOverview() {
+  const m = S.meta, p = PLAN[S.plan.status] || PLAN.NO_PLAN, nx = m.next;
+  const im = S.impact, affected = im && im.needs_replan ? (im.counts.invalid || 0) + (im.counts.blocked_unverified || 0) : 0;
+  $("#ov-sub").textContent = `${m.city.replace(" (fictional city)", "")} · scenario clock ${T(m.now)} · ${nx ? "next: " + nx.title : "scenario complete"}`;
+  $("#ov-map-status").textContent = S.plan.decisions.length ? `${S.plan.decisions.length} decisions · ${S.zones.filter(z => z.unserved).length} zones uncovered · ${S.geo.roads.filter(r => stateOf(r) !== "open").length} roads interrupted` : "No plan yet. The first reports reveal the city's needs.";
+  const el = $("#ov-summary");
+  el.innerHTML = `<div class="panel-head"><div><h2>Command status</h2><p class="tiny">Live engine state, not a mock dashboard.</p></div>${chip(p[1], p[0])}</div>
+    <div class="status-list">
+      <div><span>Decision state</span><b>${S.approval && S.approval.state === "approved" ? "Approved by a person" : "Human approval pending"}</b></div>
+      <div><span>Affected decisions</span><b class="${affected ? "danger-text" : ""}">${affected || "None"}</b></div>
+      <div><span>Evidence items</span><b>${S.stats.evidence}</b><small>${S.stats.disputed} disputed</small></div>
+      <div><span>Teams available</span><b>${S.stats.teams_ok}/${S.stats.teams}</b><small>${S.stats.free} free shelter places</small></div>
+      <div><span>Next action</span><b>${nx ? esc(nx.title) : "Review and approve"}</b></div>
+    </div>`;
+  const btn = $("#ov-next"); btn.textContent = nx ? `Run step ${nx.id}` : "Open plans"; btn.disabled = false;
+  btn.onclick = () => nx ? runNext(true) : setView("plans");
+}
+function renderMapStatus() {
+  const el = $("#map-status-panel"); if (!el) return;
+  const M = view(), unsafe = S.impact && S.impact.needs_replan;
+  const interrupted = M.roads.filter(r => stateOf(r) !== "open").length;
+  const uncovered = M.zones.filter(z => z.unserved).length;
+  const sel = ui.sel ? `<div class="focusline">${chip("info", "Focus active")} <span>${esc(ui.sel.t)} ${esc(ui.sel.id)} selected</span></div>` : "";
+  el.innerHTML = `<div class="panel-head"><h2>Map status</h2>${chip(unsafe ? "bad" : "ok", unsafe ? "▲ Plan affected" : "● Current")}</div>
+    <div class="mini-stats"><div><b>${interrupted}</b><span>roads interrupted</span></div><div><b>${uncovered}</b><span>zones uncovered</span></div><div><b>${S.stats.teams_ok}/${S.stats.teams}</b><span>teams ready</span></div></div>${sel}
+    <p class="tiny">The map is engine state. Select a team, road, zone or shelter to trace what it touches.</p>`;
+}
+const INTEL_FILTERS = [["all", "All reports"], ["field", "Field sources"], ["official", "Official sources"], ["issues", "Needs attention"]];
+function intelMatch(r) {
+  const f = ui.intelFilter;
+  if (f === "field") return ["field_team", "citizen"].includes(r.source_class);
+  if (f === "official") return ["official", "facility", "operator"].includes(r.source_class);
+  if (f === "issues") return r.status !== "extracted";
+  return true;
 }
 function renderFeed() {
-  const rows = S.reports.map(r => {
+  const visible = S.reports.filter(intelMatch);
+  const rows = visible.map(r => {
     const fresh = !seen.has(r.id); seen.add(r.id);
-    const sc = { extracted: ["ok", "✓ Evidence extracted"], duplicate: ["info", "⧉ Duplicate, counted once"], echo: ["info", "⧉ Copied text, not independent"], quarantined: ["bad", "⛔ Quarantined"], extraction_failed: ["bad", "✕ Extraction failed"], no_claims: ["warn", "○ No usable claims"] }[r.status] || ["info", r.status];
+    const sc = { extracted: ["ok", "Evidence extracted"], duplicate: ["info", "Duplicate, counted once"], echo: ["info", "Copied text, not independent"], quarantined: ["bad", "Quarantined"], extraction_failed: ["bad", "Extraction failed"], no_claims: ["warn", "No usable claims"] }[r.status] || ["info", r.status];
     if (fresh) ui.fresh.push(r.id);
     return `<article class="rep ${r.status === "quarantined" ? "q" : ""} ${fresh ? "fresh" : ""}" data-ent="rep:${r.id}" data-rep="${r.id}" tabindex="0"><div class="h"><b>${esc(r.id)}</b> ${esc(SRC[r.source_class] || r.source_class)} · ${esc(r.source_id)} · ${T(r.received_at)} ${chip(sc[0], sc[1])}</div>
       <p>${esc(r.text)}</p>${r.note ? `<div class="n">${esc(r.note)}</div>` : ""}
       <div class="claims">${r.claims.map(c => `<button class="chip" data-ev="${c.evidence_id}" title="Open evidence ${c.evidence_id}">${esc(label(c.subject, c.attr, c.value))}</button>`).join("")}</div>
       ${r.extractor ? `<div class="n" style="color:var(--mute)">Extractor: ${esc(r.extractor)}</div>` : ""}</article>`;
   }).join("");
-  $("#feed").innerHTML = rows || `<p class="sub">No reports yet. Run step 1 or add a report below.</p>`;
+  $("#feed").innerHTML = rows || `<p class="sub">${S.reports.length ? "No reports match this filter." : "No reports yet. Run step 1 or add a report."}</p>`;
+}
+function renderIntel() {
+  const total = S.reports.length, issues = S.reports.filter(r => r.status !== "extracted").length;
+  const count = id => id === "all" ? total : S.reports.filter(r => { const old = ui.intelFilter; ui.intelFilter = id; const hit = intelMatch(r); ui.intelFilter = old; return hit; }).length;
+  $("#intel-filters").innerHTML = INTEL_FILTERS.map(([k, l]) => `<button class="${ui.intelFilter === k ? "on" : ""}" data-filter="${k}" aria-pressed="${ui.intelFilter === k}">${l} <span>${count(k)}</span></button>`).join("");
+  $("#intel-filters").querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { ui.intelFilter = b.dataset.filter; renderFeed(); bindFeed(); renderIntel(); });
+  $("#intel-count").textContent = `${S.reports.filter(intelMatch).length} of ${total} reports match`;
+  $("#intel-summary").innerHTML = `<div class="panel-head"><h2>Evidence quality</h2>${chip(issues ? "warn" : "ok", issues ? `${issues} need attention` : "All reports usable")}</div>
+    <div class="status-list"><div><span>Evidence items</span><b>${S.stats.evidence}</b></div><div><span>Disputed</span><b>${S.stats.disputed}</b></div><div><span>Reports received</span><b>${total}</b></div><div><span>Sources</span><b>${new Set(S.reports.map(r => r.source_class)).size || 0}</b></div></div>
+    <p class="tiny">Duplicates and copied text are counted once. Quarantined reports never become evidence.</p>`;
+  const q = S.verify_queue.slice(0, 3);
+  $("#intel-verify").innerHTML = `<div class="panel-head"><div><h2>Verify next</h2><p class="tiny">Ordered by people unlocked.</p></div>${chip(q.length ? "warn" : "ok", q.length ? `${S.verify_queue.length} open` : "Clear")}</div>
+    ${q.length ? q.map(x => `<div class="verify-item"><b>${esc(x.label)}</b><span>${esc(x.ask)}</span>${x.kind === "disputed" ? `<small>${x.unlock_people >= 0 ? "+" + x.unlock_people : x.unlock_people} people if confirmed</small>` : ""}</div>`).join("") : `<p class="sub">Nothing needs verification right now.</p>`}`;
+  const c = $("#intel-controls"); if (c) c.onclick = () => { const d = $("#controls"); if (d) d.open = true; setView("map"); setTimeout(() => { const r = $("#rt"); if (r) r.focus(); }, 80); };
 }
 function bindFeed() { $("#feed").querySelectorAll("[data-rep]").forEach(a => a.onclick = e => { if (e.target.closest("[data-ev]")) return; setFocus("rep", a.dataset.rep); }); }
 function renderControls() {
@@ -103,7 +185,7 @@ function renderImpact() {
   const im = S.impact, el = $("#impact"), st = S.plan.status;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
   const joinAnd = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + (a.length > 2 ? "," : "") + " and " + a[a.length - 1];
-  if (!S.plan.decisions.length && !S.plan.unserved.length) { el.innerHTML = `<div class="impact info"><p>No plan yet. Run step 1 to collect the first reports and build an initial plan.</p></div>`; return; }
+  if (!S.plan.decisions.length && !S.plan.unserved.length) { el.innerHTML = `<div class="impact info"><p>No plan yet. Run step 1 to collect the first reports and build an initial plan.</p>${S.meta.next ? `<button class="btn primary" id="impactgo">Run step 1</button>` : ""}</div>`; const b = $("#impactgo"); if (b) b.onclick = () => runNext(true); return; }
   if (im && im.needs_replan) {
     const c = im.counts, bad = (c.invalid || 0) + (c.blocked_unverified || 0), tot = S.plan.decisions.length;
     const retime = c.retime || 0, stale = c.stale_risk || 0, still = c.still_valid || 0, unchanged = c.unchanged || 0;
@@ -115,22 +197,23 @@ function renderImpact() {
     el.innerHTML = `<div class="impact bad"><p><b>▲ Plan ${S.plan.id} is no longer safe to approve.</b> ${joinAnd(bits)}. ${im.uncovered.length ? `${plural(im.uncovered.length, "zone")} ${im.uncovered.length === 1 ? "has" : "have"} uncovered demand.` : ""}</p>
       <button class="btn" id="seeimp">See what changed</button><button class="btn primary" id="doreplan">${S.draft ? "Accept draft re-plan" : "Re-plan affected decisions"}</button>
       ${S.draft ? `<div class="draftline">◆ <b>Draft prepared automatically</b>, critic ${S.draft.review_passed ? "✓ passed" : "✕ rejected"}: keeps ${S.draft.kept}, replaces ${S.draft.removed}, adds ${S.draft.added}${S.draft.preempted ? `, reschedules ${plural(S.draft.preempted, "lower-priority mission")}` : ""}. Violet dotted routes on the map preview it. Nothing changes until a person accepts.</div>` : ""}</div>`;
-    $("#seeimp").onclick = () => { ui.tab = "deps"; renderTabs(); }; $("#doreplan").onclick = () => act("/api/replan").then(() => { ui.tab = "compare"; render(); });
+    $("#seeimp").onclick = () => { ui.tab = "deps"; renderTabs(); setView("network"); }; $("#doreplan").onclick = () => act("/api/replan").then(() => { ui.tab = "compare"; setView("plans"); render(); });
   } else if (S.diff && st !== "NO_PLAN") {
     const d = S.diff;
     el.innerHTML = `<div class="impact ok"><p><b>✓ Plan ${S.plan.id} replaces ${"P" + d.old_version}.</b> ${d.kept.length} decisions kept, ${d.removed.length} removed, ${d.added.length} added. Every untouched decision was preserved (${d.unchanged_preserved}/${d.unchanged_total}).</p><button class="btn" id="seecmp">Compare plans</button></div>`;
-    $("#seecmp").onclick = () => { ui.tab = "compare"; renderTabs(); };
+    $("#seecmp").onclick = () => { ui.tab = "compare"; setView("plans"); renderTabs(); };
   } else el.innerHTML = `<div class="impact ok"><p><b>✓ All ${S.plan.decisions.length} decisions rely on current evidence.</b> ${S.plan.unserved.length ? `${plural(S.plan.unserved.length, "case")} cannot be served yet (see Plan).` : ""}</p></div>`;
 }
 
 /* ---------------- tabs ---------------- */
-const TABS = [["plan", "Plan"], ["deps", "Dependencies"], ["compare", "Compare"], ["verify", "Verify"], ["agents", "Agents"], ["ledger", "Ledger"]];
+const TABS = [["plan", "Plan"], ["deps", "Dependencies"], ["compare", "Compare"], ["verify", "Verify"]];
 function renderTabs() {
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" aria-selected="${ui.tab === k}" data-tab="${k}">${l}${k === "verify" && S.verify_queue.length ? ` (${S.verify_queue.length})` : ""}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; renderTabs(); });
   const body = $("#tabbody");
   if (ui.lastTab !== ui.tab) { body.scrollTop = 0; ui.lastTab = ui.tab; }
-  body.innerHTML = { plan: tabPlan, deps: tabNet, compare: tabCompare, verify: tabVerify, agents: tabAgents, ledger: tabLedger }[ui.tab]();
+  const fn = { plan: tabPlan, deps: tabNet, compare: tabCompare, verify: tabVerify }[ui.tab] || tabPlan;
+  body.innerHTML = fn();
   body.querySelectorAll("[data-sel]").forEach(el => el.onclick = e => { if (e.target.closest("[data-ev]")) return; const id = el.dataset.sel; ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id); setFocus("dec", id); renderTabs(); });
   body.querySelectorAll("[data-agent]").forEach(b => b.onclick = () => setFocus("agent", b.dataset.agent));
   body.querySelectorAll(".nn").forEach(n => n.onclick = () => { const [t, id] = n.dataset.ent.split(/:(.+)/); if (["road", "zone", "shelter", "team", "dec", "rep"].includes(t)) setFocus(t, id); });
@@ -174,6 +257,52 @@ function tabLedger() {
   const L = S.ledger;
   return `<div class="tr"><div class="h">${chip(L.ok ? "ok" : "bad", L.ok ? "✓ Chain intact" : "✕ Chain broken at " + L.broken_at)} <span class="mute">${L.length} entries</span> <button class="btn" id="verifyledger">Verify chain</button></div></div>${L.entries.map(e => `<div class="tr"><div class="h"><b>#${e.seq}</b> ${esc(e.kind)} <span class="mute">${esc(e.actor)} · ${T(e.at)}</span></div><div class="hash">${e.hash.slice(0, 16)}… ← ${e.prev.slice(0, 8)}…</div></div>`).join("")}`;
 }
+function networkChangesHtml() {
+  const ch = (S.impact && S.impact.changes) || [];
+  const rows = ch.map(c => `<div class="change-row"><div><b>${esc(c.label)}</b><span>${esc(c.attr.replaceAll("_", " "))}</span></div><div class="change-values"><b>${esc(String(c.before))}</b><span>→</span><b>${esc(String(c.after))}</b>${chip(c.after_status === "disputed" ? "warn" : "ok", c.after_status)}</div><div class="tiny">Affects ${c.affected.map(a => esc(a)).join(", ")} ${evChips(c.evidence_ids)}</div></div>`).join("");
+  const conflicts = S.conflicts.map(c => `<div class="change-row"><div class="h">${chip("warn", "Disputed")} ${esc(label(c.subject, c.attr, ""))}</div><div class="tiny">${esc(c.note)} ${evChips(c.evidence_ids)}</div></div>`).join("");
+  return `${rows || `<p class="sub">Nothing relied on by the plan has changed yet.</p>`}${conflicts ? `<h2>Disputed evidence</h2>${conflicts}` : ""}`;
+}
+function bindNetwork(scope) {
+  scope.querySelectorAll(".nn").forEach(n => n.onclick = () => { const [t, id] = n.dataset.ent.split(/:(.+)/); if (["road", "zone", "shelter", "team", "dec", "rep"].includes(t)) setFocus(t, id); });
+  scope.querySelectorAll("[data-agent]").forEach(b => b.onclick = () => setFocus("agent", b.dataset.agent));
+}
+function renderNetwork() {
+  const tb = $("#network-toolbar"), body = $("#network-body"), ch = $("#network-changes"), chb = $("#network-changes-body");
+  if (!S.plan.decisions.length) {
+    tb.innerHTML = `<span class="tiny">The network appears once a plan exists.</span>`;
+    body.innerHTML = `<div class="panel-empty"><b>No decision network yet.</b><span>Run step 1 to build the first plan and connect reports, evidence, decisions and resources.</span><button class="btn primary" id="network-step">Run step 1</button></div>`;
+    chb.innerHTML = "";
+    const b = $("#network-step"); if (b) b.onclick = () => runNext(true);
+    return;
+  }
+  const m = netModel();
+  const hot = ((S.impact && S.impact.changes) || []).length;
+  tb.innerHTML = `<div class="network-meta"><span>${chip("info", `${m.decs.length} decisions`)}<span>${chip("info", `${m.keys.length} evidence keys`)}</span><span>${chip(hot ? "warn" : "ok", `${hot} changed`)}</span></div><button class="btn" id="netexpand">Expand network</button>`;
+  body.innerHTML = netSvg(1080, Math.max(500, Math.max(m.decs.length, m.keys.length, m.res.length) * 34));
+  chb.innerHTML = networkChangesHtml();
+  ch.open = !!(S.impact && S.impact.needs_replan);
+  $("#netexpand").onclick = openNet;
+  bindNetwork(body);
+  applyFocus();
+}
+function renderAgents() {
+  const ex = S.meta.extractor, ok = S.trace.filter(t => t.status === "ok").length, bad = S.trace.filter(t => ["failed", "rejected", "blocked"].includes(t.status)).length;
+  $("#agents-rail").innerHTML = agentRail();
+  $("#agents-status").innerHTML = `<div class="panel-head"><h2>Model status</h2>${chip(ex.live ? "ok" : "warn", ex.live ? "Live Gemini" : "Rules fallback")}</div>
+    <div class="status-list"><div><span>Extractor</span><b>${esc(ex.mode)}</b><small>${esc(ex.status)}</small></div><div><span>Trace events</span><b>${S.trace.length}</b><small>${ok} ok · ${bad} blocked</small></div><div><span>Language model</span><b>${ex.live ? "Collector only" : "Not configured"}</b><small>${esc(ex.label)}</small></div></div>`;
+  $("#agents-body").innerHTML = `<div class="panel-head"><div><h2>Execution trace</h2><p class="tiny">Every step is real. Failures fall back visibly; nothing is invented.</p></div></div>
+    ${S.trace.length ? S.trace.map(t => `<div class="trace-row"><div class="h"><b>${esc(t.agent)}</b>${chip(t.status === "ok" ? "ok" : ["failed", "rejected", "blocked"].includes(t.status) ? "bad" : "info", t.status)}<span class="mute">${esc(t.tool)} · ${t.ms} ms · ${T(t.at)}</span></div><div>${esc(t.task)}: ${esc(t.summary)}</div></div>`).join("") : `<p class="sub">No agent activity yet. Run a scenario step.</p>`}`;
+  $("#agents-rail").querySelectorAll("[data-agent]").forEach(b => b.onclick = () => setFocus("agent", b.dataset.agent));
+  applyFocus();
+}
+function renderAudit() {
+  const L = S.ledger;
+  $("#audit-ledger").innerHTML = `<div class="panel-head"><div><h2>Decision ledger</h2><p class="tiny">Hash-chained. Any altered entry breaks the chain.</p></div>${chip(L.ok ? "ok" : "bad", L.ok ? "Chain intact" : "Broken")}</div>${tabLedger()}`;
+  const v = $("#verifyledger"); if (v) v.onclick = async () => { const j = await api("/api/state"); if (j) { S = j; render(); toast(S.ledger.ok ? "Ledger chain verified: no entry was altered." : "Ledger chain is BROKEN at entry " + S.ledger.broken_at); } };
+  const live = $("#audit-live"); if (live) live.onclick = () => { ui.mode = "play"; goTo(S.timeline.now); };
+  applyFocus();
+}
 
 /* ---------------- approval ---------------- */
 function renderApprove() {
@@ -195,7 +324,7 @@ function renderApprove() {
    <p class="sub apnote">Approving records a decision in the ledger. It does not dispatch anyone.</p>`;
   const ack = $("#ack"); if (ack) ack.onchange = () => { ui.ack = ack.checked; renderApprove(); };
   $("#note").oninput = e => ui.note = e.target.value;
-  const dec = action => act("/api/decide", { action, note: ui.note, acknowledge: ui.ack }).then(j => { if (j) { ui.note = ""; ui.ack = false; if (action === "approve") { ui.mode = "play"; ui.pt = 0; ui.playing = true; ui.lastTs = 0; ui.hist = null; $("#caption").hidden = false; $("#caption").textContent = `Plan ${S.plan.id} approved by a person. In the simulation, teams now follow the new routes.`; setTimeout(() => $("#caption").hidden = true, 4500); requestAnimationFrame(tick); } render(); } });
+  const dec = action => act("/api/decide", { action, note: ui.note, acknowledge: ui.ack }).then(j => { if (j) { ui.note = ""; ui.ack = false; if (action === "approve") { ui.mode = "play"; ui.pt = 0; ui.playing = true; ui.lastTs = 0; ui.hist = null; ui.view = "map"; $("#caption").hidden = false; $("#caption").textContent = `Plan ${S.plan.id} approved by a person. In the simulation, teams now follow the new routes.`; setTimeout(() => $("#caption").hidden = true, 4500); render(); requestAnimationFrame(tick); } else render(); } });
   $("#ap").onclick = () => dec("approve"); $("#rq").onclick = () => dec("request_review"); $("#rj").onclick = () => dec("reject");
 }
 
@@ -258,17 +387,18 @@ async function goTo(t) {
 async function autoplay() {
   if (ui.auto) return; ui.auto = true; ui.stop = false; ui.hist = null; ui.playing = false; clearFocus();
   if (S.meta.phases.some(p => p.done)) { seen = new Set(); await act("/api/reset"); }
-  const wait = { 1: 3800, 2: 5200, 3: 4200, 4: 4200, 5: 2200 }, cap = $("#caption"), tabs = { 1: "plan", 2: "deps", 3: "deps", 4: "plan", 5: "compare" };
+  const wait = { 1: 3800, 2: 5200, 3: 4200, 4: 4200, 5: 2200 }, cap = $("#caption"), tabs = { 1: "plan", 2: "deps", 3: "verify", 4: "plan", 5: "compare" };
+  const views = { 1: "plans", 2: "map", 3: "network", 4: "plans", 5: "plans" };
   while (S.meta.next && !ui.stop) {
     const id = S.meta.next.id, j = await act("/api/step"); if (!j) break;
-    ui.tab = tabs[id]; ui.sel = null; render();
-    if (id === 1) { const r = await act("/api/decide", { action: "approve", acknowledge: true, note: "Autoplay demo: simulated operator approval of the first plan" }); if (r) { ui.mode = "play"; ui.pt = 0; ui.playing = true; ui.lastTs = 0; render(); requestAnimationFrame(tick); } }
+    ui.tab = tabs[id]; ui.sel = null; ui.view = views[id]; render();
+    if (id === 1) { await sleep(1100); const r = await act("/api/decide", { action: "approve", acknowledge: true, note: "Autoplay demo: simulated operator approval of the first plan" }); if (r) { ui.mode = "play"; ui.pt = 0; ui.playing = true; ui.lastTs = 0; ui.view = "map"; render(); requestAnimationFrame(tick); } }
     if (id === 2) ui.playing = false;
     if (id === 4) { ui.playing = false; ui.pt = 0; render(); }
-    cap.hidden = false; cap.textContent = (id === 1 ? "Plan P1 built and (in this demo) approved. " : "") + S.brief.sentences.slice(0, id === 2 || id === 3 ? 3 : 2).map(x => x.text).join(" ").slice(0, 330);
+    cap.hidden = false; cap.textContent = (id === 1 ? "Plan P1 built and, in this demo, approved by a simulated operator. " : "") + S.brief.sentences.slice(0, id === 2 || id === 3 ? 3 : 2).map(x => x.text).join(" ").slice(0, 330);
     for (let w = 0; w < wait[id] && !ui.stop; w += 200) await sleep(200);
   }
-  ui.auto = false; render();
+  ui.auto = false; ui.view = "plans"; render();
   if (!ui.stop) { cap.hidden = false; cap.textContent = "Your turn: read the warnings, acknowledge them and approve Plan P2. Teams move only after a person approves."; setTimeout(() => cap.hidden = true, 9000); } else cap.hidden = true;
 }
 function setupIntro() {
@@ -280,6 +410,8 @@ function setupIntro() {
 }
 
 /* ---------------- evidence popover + boot ---------------- */
+const _buildCity = buildCity;
+buildCity = (...args) => { const c = _buildCity(...args); c.hospitals = c.hosp || []; return c; };
 document.addEventListener("click", e => { const b = e.target.closest("[data-ev]"); if (b && S) setFocus("ev", b.dataset.ev); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#netmodal").hidden) $("#netmodal").hidden = true; else if (ui.sel) clearFocus(); } });
 document.addEventListener("keydown", e => {
@@ -290,11 +422,29 @@ document.addEventListener("keydown", e => {
   if (!el.hasAttribute("tabindex")) return;
   e.preventDefault(); el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
 });
-window.LIFELINE_TEST = { state: () => S, ui: () => ui, units: () => unitsNow(), net: () => netModel(), vb: () => ({ ...vb }) };
+function bindNav() {
+  document.querySelectorAll("#mainnav [data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+  const vs = $("#viewselect"); if (vs) vs.onchange = () => setView(vs.value);
+  const bind = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  bind("#ov-map", () => setView("map")); bind("#ov-map2", () => setView("map"));
+  bind("#map-overview", () => setView("overview")); bind("#plans-map", () => setView("map"));
+  bind("#audit-live", () => { ui.mode = "play"; goTo(S.timeline.now); });
+}
+window.LIFELINE_TEST = { state: () => S, ui: () => ui, units: () => unitsNow(), net: () => netModel(), vb: () => ({ ...vb }), view: () => ui.view, setView };
 window.addEventListener("load", async () => {
   try { ui.lite = localStorage.getItem("lifeline-lite") === "1"; } catch (e) { }
+  /* net.js prepends <defs> before <svg>; inside HTML that leaves the SVG namespace,
+     so gradient/filter references resolve to nothing. Move the defs inside the SVG. */
+  const _netSvg = window.netSvg;
+  if (typeof _netSvg === "function") window.netSvg = (...args) => {
+    let html = _netSvg(...args);
+    html = html.replace('<feMergeNode in="b" in2="SourceGraphic" mode="normal"/>', '<feMergeNode in="b"/><feMergeNode in="SourceGraphic"/>');
+    const i = html.indexOf("<svg"), end = html.lastIndexOf("</svg>");
+    return i > 0 && end > i ? html.slice(i, end) + html.slice(0, i) + html.slice(end) : html;
+  };
   let rm = matchMedia("(prefers-reduced-motion: reduce)").matches; try { const v = localStorage.getItem("lifeline-rm"); if (v !== null) rm = v === "1"; } catch (e) { }
   setupMapInput(); setMotion(rm); $("#zlite").setAttribute("aria-pressed", ui.lite);
+  bindNav();
   $("#netclose").onclick = () => $("#netmodal").hidden = true;
   const j = await api("/api/state"); if (j) { S = j; S.reports.forEach(r => seen.add(r.id)); render(); setupIntro(); }
 });
