@@ -45,7 +45,7 @@ Render authorization is the only remaining step. Sign in with GitHub, then open:
 
 https://render.com/deploy?repo=https://github.com/malakbassaam-hub/LIFELINE
 
-- Apply the Blueprint. `render.yaml` sets the free plan, `HOST=0.0.0.0`, `PORT=8000`,
+- Apply the Blueprint. `render.yaml` sets the free plan, `HOST=0.0.0.0`,
   `PYTHON_VERSION=3.12`, `LIFELINE_EXTRACTOR=gemini`, `GEMINI_API_VERSION=v1beta`,
   `GEMINI_MODEL=gemini-3.5-flash-lite`, and `GEMINI_API_KEY` as a secret.
 - When prompted, paste `GEMINI_API_KEY` into Render's secret field (never into chat or Git).
@@ -73,5 +73,6 @@ Do **not** use a temporary Cloudflare tunnel as production.
 Synthetic city/data; greedy planner; one vehicle type; plan-based unit motion; no live feeds;
 13.8 FPS on software rendering; in-process session store (single free instance); free hosts sleep
 on idle. This is decision support, not a dispatch system and not a claim about real lives saved.
+
 
 

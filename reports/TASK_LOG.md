@@ -109,3 +109,4 @@ Test result:
 - `gh` auth status and public repo HTTP 200 verified.
 - Render: no Render CLI, token, config, or credential-manager entry exists. Free Blueprint deploy
   requires the owner to sign in and set `GEMINI_API_KEY`; link prepared in `SUBMISSION_CHECKLIST.md`.
+- Removed the fixed `PORT=8000` from `render.yaml`: Render injects `PORT`; binding a hard-coded port can fail its router. The app now binds the platform-provided port while keeping `HOST=0.0.0.0`.
