@@ -1,0 +1,296 @@
+{
+ "checks": [
+  {
+   "check": "page loads, disclaimer visible, no intro with ?nointro",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "map zones match engine ids and coordinates",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "map has every engine road, shelter and team unit",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "drawn routes equal engine decision routes",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "bridges derived from river crossings are drawn",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "team units stay on their planned routes at 7 sample times",
+   "result": "PASS",
+   "info": "worst offset 0.000 map units"
+  },
+  {
+   "check": "units actually move over time",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "simulation speed control changes playback rate",
+   "result": "PASS",
+   "info": "1x -> 9.3, 4x -> 37.8 sim-min in 1s"
+  },
+  {
+   "check": "road states change on the map (R5 closed, R16 disputed, others open)",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "closed/disputed roads carry non-colour markers (\u2715 and ?)",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "evidence pulses appear at changed locations",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "invalid decisions change status on the map",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "draft re-plan appears before approval, plan not applied",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "approval blocked while plan is affected",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "situation briefing cites evidence",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "nothing is dimmed before focus",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on a team: ctx panel, team + its missions bright",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on a team: unrelated routes, zones and city fade",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus syncs to network: related nodes bright, others dim",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "exit focus button restores everything",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on a closed road: status, evidence and dependent decisions",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on a road shows draft alternatives",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "clicking another element switches focus (nothing blocks interaction)",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on a shelter: capacity and missions",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "Escape exits focus",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on a decision from the plan list",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on an evidence item",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "focus on an agent highlights what it touched",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "network nodes/edges equal engine relations",
+   "result": "PASS",
+   "info": "[12, 27, 7, 12, 131]"
+  },
+  {
+   "check": "change propagates along real relations (hot edges = changed evidence -> affected decisions -> resources)",
+   "result": "PASS",
+   "info": "32 hot edges, 8 evidence->decision pairs"
+  },
+  {
+   "check": "network expands to full view",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "Escape closes network view",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "re-plan applied only after explicit action, approval still pending",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "compare view shows kept, removed (with reasons), added and priority-insertion trade-off",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "after human approval teams start moving on the new plan",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "units follow the NEW plan's routes",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "historical replay rebuilds the past (T+40: R5 open, plan P1)",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "back to live restores the present",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "zoom (wheel and button) narrows the view",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "drag pans the map",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "reset view restores the full city",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "fullscreen map",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "Lite mode removes shadows, trees and details",
+   "result": "PASS",
+   "info": "1295 -> 330 scene elements"
+  },
+  {
+   "check": "Reduce motion disables animation",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "playback stays interactive (>= 20 fps, heap < 150 MB, software-rendered)",
+   "result": "FAIL",
+   "info": "{'fps_during_playback_1920x1080_software_render': 13.8, 'js_heap_mb': 10, 'dom_nodes': 4193, 'svg_scene_elements': 1917, 'static_city_elements': 1295}"
+  },
+  {
+   "check": "layout at 1920x1080: no horizontal overflow, map visible",
+   "result": "PASS",
+   "info": "map 1266x658"
+  },
+  {
+   "check": "layout at 1366x768: no horizontal overflow, map visible",
+   "result": "PASS",
+   "info": "map 932x358"
+  },
+  {
+   "check": "layout at 1024x768: no horizontal overflow, map visible",
+   "result": "PASS",
+   "info": "map 977x474"
+  },
+  {
+   "check": "layout at 768x1024: no horizontal overflow, map visible",
+   "result": "PASS",
+   "info": "map 732x633"
+  },
+  {
+   "check": "layout at 390x844: no horizontal overflow, map visible",
+   "result": "PASS",
+   "info": "map 360x471"
+  },
+  {
+   "check": "reset returns to the empty city",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "first visit shows the intro",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "autoplay runs the whole real scenario and stops for human approval",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "autoplay approval of P1 is labelled as simulated in the ledger",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "prefers-reduced-motion is honoured at load",
+   "result": "PASS",
+   "info": ""
+  },
+  {
+   "check": "Gemini failure: app completes the scenario and says so",
+   "result": "PASS",
+   "info": "ng approval \u25c6 Gemini unreachable (NETWORK): deterministic rules in use"
+  },
+  {
+   "check": "no console or page errors in any session",
+   "result": "PASS",
+   "info": ""
+  }
+ ],
+ "performance": {
+  "fps_during_playback_1920x1080_software_render": 13.8,
+  "js_heap_mb": 10,
+  "dom_nodes": 4193,
+  "svg_scene_elements": 1917,
+  "static_city_elements": 1295
+ }
+}

@@ -40,7 +40,7 @@ function renderRiverLayer() {
   if (ui.lite) return;
   const svg = $("#g-river");
   if (!svg || !S.geo.river) return;
-  const pts = S.geo.river.map(p => P(p.x, p.y, 2)).join(" ");
+  const pts = S.geo.river.map(p => P(p[0], p[1], 2)).join(" ");
   const w = 80;
   svg.innerHTML = `
     <polyline points="${pts}" fill="none" stroke="url(#water)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" filter="url(#water-shimmer)"/>
@@ -175,14 +175,15 @@ function setupMapInput() {
   const end = () => { drag = null; setTimeout(() => moved = false, 0); }; svg.addEventListener("pointerup", end); svg.addEventListener("pointerleave", end);
   svg.addEventListener("click", e => { if (moved) return; const el = e.target.closest("[data-ent]"); if (el) { const [t, id] = el.dataset.ent.split(/:(.+)/); if (["road", "zone", "shelter", "team", "dec"].includes(t)) { setFocus(t, id); return; } } if (ui.sel) clearFocus(); });
   svg.addEventListener("keydown", e => { if (e.key === "Enter") { const el = e.target.closest("[data-ent]"); if (el) { const [t, id] = el.dataset.ent.split(/:(.+)/); setFocus(t, id); } } });
-  $("#zin").onclick = () => zoomBy(.8); $("#zout").onclick = () => zoomBy(1.25); $("#zreset").onclick = resetView; $("#zfit").onclick = fitToCity;
-  $("#zfull").onclick = () => { const w = $("#mapwrap"); if (document.fullscreenElement) document.exitFullscreen(); else if (w.requestFullscreen) w.requestFullscreen().catch(() => toast("Fullscreen is not available in this browser.")); };
-  $("#zexit").onclick = clearFocus;
-  $("#zlite").onclick = () => { ui.lite = !ui.lite; try { localStorage.setItem("lifeline-lite", ui.lite ? "1" : "0"); } catch (e) { } $("#zlite").setAttribute("aria-pressed", ui.lite); renderMap(); };
-  $("#zmotion").onclick = () => setMotion(!document.documentElement.classList.contains("rm"));
-  $("#zspeed").onchange = e => ui.speed = +e.target.value;
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#zin", () => zoomBy(.8)); on("#zout", () => zoomBy(1.25)); on("#zreset", resetView); on("#zfit", fitToCity);
+  on("#zfull", () => { const w = $("#mapwrap"); if (document.fullscreenElement) document.exitFullscreen(); else if (w.requestFullscreen) w.requestFullscreen().catch(() => toast("Fullscreen is not available in this browser.")); });
+  on("#zexit", clearFocus);
+  on("#zlite", () => { ui.lite = !ui.lite; try { localStorage.setItem("lifeline-lite", ui.lite ? "1" : "0"); } catch (e) { } $("#zlite").setAttribute("aria-pressed", ui.lite); renderMap(); });
+  on("#zmotion", () => setMotion(!document.documentElement.classList.contains("rm")));
+  const zspeed = $("#zspeed"); if (zspeed) zspeed.onchange = e => ui.speed = +e.target.value;
 }
-function setMotion(rm) { document.documentElement.classList.toggle("rm", rm); try { localStorage.setItem("lifeline-rm", rm ? "1" : "0"); } catch (e) { } $("#zmotion").setAttribute("aria-pressed", rm); }
+function setMotion(rm) { document.documentElement.classList.toggle("rm", rm); try { localStorage.setItem("lifeline-rm", rm ? "1" : "0"); } catch (e) { } const z = $("#zmotion"); if (z) z.setAttribute("aria-pressed", rm); }
 
 /* ---- Enhanced building & scenery SVG generators ---- */
 function depotSvg(x, y) {

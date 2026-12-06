@@ -432,10 +432,12 @@ function bindNav() {
 }
 window.LIFELINE_TEST = { state: () => S, ui: () => ui, units: () => unitsNow(), net: () => netModel(), vb: () => ({ ...vb }), view: () => ui.view, setView };
 window.addEventListener("load", async () => {
+  bindNav();
+  const netclose = $("#netclose"); if (netclose) netclose.onclick = () => { const m = $("#netmodal"); if (m) m.hidden = true; };
   try { ui.lite = localStorage.getItem("lifeline-lite") === "1"; } catch (e) { }
   let rm = matchMedia("(prefers-reduced-motion: reduce)").matches; try { const v = localStorage.getItem("lifeline-rm"); if (v !== null) rm = v === "1"; } catch (e) { }
-  setupMapInput(); setMotion(rm); $("#zlite").setAttribute("aria-pressed", ui.lite);
-  bindNav();
-  $("#netclose").onclick = () => $("#netmodal").hidden = true;
+  try { setupMapInput(); } catch (e) { console.error("map controls failed to initialise", e); }
+  try { setMotion(rm); } catch (e) { console.error("motion control failed to initialise", e); }
+  const zlite = $("#zlite"); if (zlite) zlite.setAttribute("aria-pressed", ui.lite);
   const j = await api("/api/state"); if (j) { S = j; S.reports.forEach(r => seen.add(r.id)); render(); setupIntro(); }
 });

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Verify live Gemini extraction, briefing, quarantine, and app-server configuration."""
+"""Verify live Gemini extraction, briefing, quarantine, and the running application itself.
+
+Every model call goes to the real Gemini REST API. Nothing here fabricates a result: if connectivity
+or validation fails the script exits non-zero with a sanitized reason and the key is never printed.
+"""
 from __future__ import annotations
 import json
 import os
@@ -30,18 +34,33 @@ class CountingTransport:
 
 
 def display_error(stage: str, error: Exception, key: str) -> None:
-    detail = str(error).replace(key, "[REDACTED]")
+    """Print a sanitized reason. HTTP detail comes from the adapter and already redacts the key."""
     if isinstance(error, ExtractionError):
-        detail = f"{error.code}: {detail}"
+        detail = f"{error.code}: {error.detail}"
+    else:
+        detail = f"{type(error).__name__}: {error}"
+    detail = str(detail).replace(key, "[REDACTED]") if key else str(detail)
     print(f"BLOCKED at {stage}: {detail[:500]}")
 
 
+def _request_json(url: str, body: dict = None, sid: str = "gemini-live-check", timeout: float = 10.0) -> dict:
+    data = None if body is None else json.dumps(body).encode()
+    headers = {"X-Session": sid}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers, method="GET" if data is None else "POST")
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def test_application_server(model: str) -> None:
+    """Start the real app and prove it--not just this script--makes a live Gemini call."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = os.environ.copy()
     env["HOST"], env["PORT"] = "127.0.0.1", str(port)
+    env["GEMINI_MODEL"] = model
     proc = subprocess.Popen(
         [sys.executable, "run.py"],
         cwd=ROOT,
@@ -50,16 +69,14 @@ def test_application_server(model: str) -> None:
         stderr=subprocess.DEVNULL,
     )
     try:
-        url = f"http://127.0.0.1:{port}/api/health"
-        request = urllib.request.Request(url, headers={"X-Session": "gemini-live-check"})
+        base = f"http://127.0.0.1:{port}"
         health = None
         last_error = None
         for _ in range(40):
             if proc.poll() is not None:
                 raise RuntimeError(f"server process exited with code {proc.returncode}")
             try:
-                with urllib.request.urlopen(request, timeout=1) as response:
-                    health = json.loads(response.read().decode("utf-8"))
+                health = _request_json(base + "/api/health", sid="gemini-live-check", timeout=1)
                 break
             except (OSError, urllib.error.URLError, TimeoutError) as error:
                 last_error = error
@@ -73,6 +90,25 @@ def test_application_server(model: str) -> None:
                 f"(extractor={health.get('extractor')}, configured={health.get('llm_configured')}, "
                 f"model={health.get('model')})"
             )
+
+        snapshot = _request_json(base + "/api/control", {
+            "kind": "report",
+            "text": "Road R5 is closed at Market Street, flooded and impassable.",
+            "source_id": "live-probe",
+            "source_class": "field_team",
+        }, sid="gemini-live-app")
+        meta = snapshot.get("meta", {}).get("extractor", {})
+        probes = [r for r in snapshot.get("reports", []) if r.get("source_id") == "live-probe"]
+        if not probes:
+            raise RuntimeError("the running app did not record the probe report")
+        report = probes[0]
+        stats = meta.get("stats", {})
+        if not str(report.get("extractor", "")).startswith("gemini:"):
+            raise RuntimeError(f"app report was not extracted by Gemini (extractor={report.get('extractor')!r})")
+        if meta.get("mode") != "gemini" or not meta.get("live"):
+            raise RuntimeError(f"app health mode is not live Gemini (mode={meta.get('mode')!r})")
+        if stats.get("ok", 0) < 1 or stats.get("fallback", 0) != 0:
+            raise RuntimeError(f"app did not complete a clean live Gemini call (stats={stats})")
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -109,7 +145,7 @@ def main() -> int:
     except (ExtractionError, ValueError, TypeError) as error:
         display_error("generateContent", error, key)
         return 1
-    print("PASS generateContent response parsed.")
+    print(f"PASS generateContent response parsed (resolved model: {g.model}).")
 
     print("2. evidence-grounded extraction...")
     text = "Road R5 is closed at Market Street, flooded and impassable."
@@ -154,14 +190,17 @@ def main() -> int:
         return 1
     print("PASS injection quarantined before model call.")
 
-    print("5. application-server environment handoff...")
+    print("5. application uses live Gemini (real HTTP probe)...")
     try:
-        test_application_server(model)
+        test_application_server(g.model)
     except (OSError, RuntimeError, urllib.error.URLError, TimeoutError) as error:
-        display_error("application-server configuration", error, key)
+        display_error("application-server live extraction", error, key)
         return 1
-    print("PASS app server health reports Gemini configured and the selected model; key hidden.")
+    print("PASS running application extracted the probe report with a clean live Gemini call.")
+
     print(f"ALL LIVE GEMINI CHECKS PASSED ({transport.calls} model requests).")
+    print(f"Verified model for deployment: {g.model}")
+    print("Render: set GEMINI_MODEL to the value above (GEMINI_API_KEY stays a secret env var).")
     return 0
 
 

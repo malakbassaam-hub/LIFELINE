@@ -1,6 +1,8 @@
 """Headless-browser acceptance test (Playwright + Chromium) against the real server.
 Usage: python tests/ui_check.py [outdir]. Writes PASS/FAIL/NOT TESTED results, screenshots and performance numbers."""
 import json, os, sys, threading, time
+try: sys.stdout.reconfigure(encoding="utf-8"); sys.stderr.reconfigure(encoding="utf-8")
+except Exception: pass
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from http.server import ThreadingHTTPServer
 from lifeline.server import Handler
@@ -26,6 +28,8 @@ JS_ONPATH = """(args) => { const S = window.LIFELINE_TEST.state(), us = window.L
    worst = Math.max(worst, best); } return worst; }"""
 def set_pt(pg, t):
     pg.evaluate(f"() => {{ const u = window.LIFELINE_TEST.ui(); u.playing = false; u.mode = 'play'; u.pt = {t}; drawUnits(); }}")
+def view(pg, v):
+    pg.click(f'#mainnav [data-view="{v}"]'); pg.wait_for_timeout(150)
 def dimmed(pg): return pg.evaluate("() => [...document.querySelectorAll('[data-ent].dim')].length")
 def is_dim(pg, sel): return pg.evaluate("(s) => { const e = document.querySelector(s); return e ? e.classList.contains('dim') : null }", sel)
 
@@ -42,7 +46,7 @@ with sync_playwright() as p:
     check("map has every engine road, shelter and team unit", pg.locator("#g1 .road").count() == len(S["geo"]["roads"]) and pg.locator("#g3 [data-ent^='shelter:']").count() == len(S["shelters"]) and pg.locator("#g4 .unit").count() == len(S["teams"]))
     routes = pg.evaluate("() => [...document.querySelectorAll('#g3 .rt:not(.ghost)')].map(e => [e.dataset.ent, e.dataset.route])")
     check("drawn routes equal engine decision routes", sorted(routes) == sorted([[f"dec:{d['id']}", ",".join(d["route"])] for d in S["plan"]["decisions"]]))
-    check("bridges derived from river crossings are drawn", pg.locator("#g1 .road polyline[stroke='#8ea7bf']").count() >= 3)
+    check("bridges derived from river crossings are drawn", pg.locator("#g1 .road polyline[stroke='url(#bridge-deck)']").count() >= 3)
     pg.screenshot(path=f"{out}/02_plan_city.png")
     # ---- units on routes
     worst = 0
@@ -53,6 +57,7 @@ with sync_playwright() as p:
     for t in (0, 15, 30, 50): set_pt(pg, t); moving.add(tuple(sorted((u["team"], round(u["x"]), round(u["y"])) for u in pg.evaluate("() => window.LIFELINE_TEST.units()"))))
     check("units actually move over time", len(moving) >= 3)
     # ---- playback + speed
+    view(pg, "map")
     set_pt(pg, 0); pg.evaluate("() => { const u = window.LIFELINE_TEST.ui(); u.speed = 1; }"); pg.click("#tlplay"); pg.wait_for_timeout(1000); p1 = pg.evaluate("() => window.LIFELINE_TEST.ui().pt"); pg.click("#tlplay")
     set_pt(pg, 0); pg.select_option("#zspeed", "4"); pg.click("#tlplay"); pg.wait_for_timeout(1000); p4 = pg.evaluate("() => window.LIFELINE_TEST.ui().pt"); pg.click("#tlplay")
     check("simulation speed control changes playback rate", p4 > p1 * 2.5, f"1x -> {p1:.1f}, 4x -> {p4:.1f} sim-min in 1s"); pg.select_option("#zspeed", "1"); set_pt(pg, 0)
@@ -71,14 +76,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500); pg.screenshot(path=f"{out}/03_impact_draft.png")
     # ---- focus mode
     base_dim = dimmed(pg); check("nothing is dimmed before focus", base_dim == 0)
-    pg.locator("#g4 .unit[data-team='T1']").click(force=True)
+    pg.locator("#g4 .unit[data-team='T1'] text").click(force=True)
     t1 = [d for d in S["plan"]["decisions"] if d["team"] == "T1"]; other = [d for d in S["plan"]["decisions"] if d["team"] != "T1" and d["zone"] not in {x["zone"] for x in t1}]
     check("focus on a team: ctx panel, team + its missions bright", pg.is_visible("#ctx") and "Team Alpha" in pg.inner_text("#ctx") and all(is_dim(pg, f"#g3 .rt[data-ent='dec:{d['id']}']") is False for d in t1) and is_dim(pg, "#g4 .unit[data-team='T1']") is False)
     check("focus on a team: unrelated routes, zones and city fade", other and all(is_dim(pg, f"#g3 .rt[data-ent='dec:{d['id']}']") for d in other) and "focus" in pg.get_attribute("#map", "class"))
     pg.screenshot(path=f"{out}/04_focus_team.png")
-    pg.click("[data-tab=deps]"); pg.wait_for_selector(".nn")
-    check("focus syncs to network: related nodes bright, others dim", is_dim(pg, ".nn[data-ent='team:T1']") is False and (is_dim(pg, ".nn[data-ent='team:T2']") is True) and pg.locator("#feed [data-ent].dim").count() > 0)
-    pg.click("#zexit"); check("exit focus button restores everything", dimmed(pg) == 0 and not pg.is_visible("#ctx"))
+    view(pg, "plans")
+    pg.click("[data-tab=deps]"); pg.wait_for_selector("#tabbody .nn")
+    check("focus syncs to network: related nodes bright, others dim", is_dim(pg, "#tabbody .nn[data-ent='team:T1']") is False and (is_dim(pg, "#tabbody .nn[data-ent='team:T2']") is True) and pg.locator("#feed [data-ent].dim").count() > 0)
+    view(pg, "map"); pg.click("#zexit"); check("exit focus button restores everything", dimmed(pg) == 0 and not pg.is_visible("#ctx"))
     pg.locator("#g1 .road[data-ent='road:R5']").click(force=True)
     dep = [d["id"] for d in S["plan"]["decisions"] if "R5" in d["edges"]]
     check("focus on a closed road: status, evidence and dependent decisions", "Road R5" in pg.inner_text("#ctx") and "closed" in pg.inner_text("#ctx") and all(d in pg.inner_text("#ctx") for d in dep) and pg.locator("#ctx .mute").count() > 0)
@@ -87,17 +93,18 @@ with sync_playwright() as p:
     pg.locator("#g3 .zone[data-ent='zone:Z1']").click(force=True); check("clicking another element switches focus (nothing blocks interaction)", "Harbor Row" in pg.inner_text("#ctx"))
     pg.locator("#g3 [data-ent='shelter:S1']").first.click(force=True); check("focus on a shelter: capacity and missions", "Ardenmere High School" in pg.inner_text("#ctx") and "planned" in pg.inner_text("#ctx"))
     pg.keyboard.press("Escape"); check("Escape exits focus", dimmed(pg) == 0)
-    pg.click("[data-tab=plan]"); pg.locator(".mis[data-sel]").first.click(); check("focus on a decision from the plan list", "Decision" in pg.inner_text("#ctx") and "Valid only while" in pg.inner_text("#ctx"))
-    pg.keyboard.press("Escape"); pg.locator("#feed [data-ev]").first.click(); check("focus on an evidence item", "Evidence E" in pg.inner_text("#ctx")); pg.keyboard.press("Escape")
-    pg.click("[data-tab=deps]"); pg.click("[data-agent='Validity Engine']"); check("focus on an agent highlights what it touched", pg.locator("#g3 .rt.rel").count() >= 4 and "Validity" in pg.inner_text("#ctx")); pg.keyboard.press("Escape")
+    view(pg, "plans"); pg.click("[data-tab=plan]"); pg.locator(".mis[data-sel]").first.click(); view(pg, "map"); check("focus on a decision from the plan list", "Decision" in pg.inner_text("#ctx") and "Valid only while" in pg.inner_text("#ctx"))
+    pg.keyboard.press("Escape"); view(pg, "intel"); pg.locator("#feed [data-ev]").first.click(); view(pg, "map"); check("focus on an evidence item", "Evidence E" in pg.inner_text("#ctx")); pg.keyboard.press("Escape")
+    view(pg, "plans"); pg.click("[data-tab=deps]"); pg.click("[data-agent='Validity Engine']"); view(pg, "map"); check("focus on an agent highlights what it touched", pg.locator("#g3 .rt.rel").count() >= 4 and "Validity" in pg.inner_text("#ctx")); pg.keyboard.press("Escape")
     # ---- network
     nm = pg.evaluate("() => { const m = window.LIFELINE_TEST.net(); return [m.decs.length, m.keys.length, m.reps.length, m.res.length, m.edges.length] }")
-    check("network nodes/edges equal engine relations", pg.locator(".n-dec").count() == nm[0] and pg.locator(".n-key").count() == nm[1] and pg.locator(".n-rep").count() == nm[2] and pg.locator(".n-res").count() == nm[3] and pg.locator("svg .edge").count() == nm[4], nm)
-    exp = sum(len(c["affected"]) for c in S["impact"]["changes"]); hot = pg.locator("svg .edge.hot").count()
+    check("network nodes/edges equal engine relations", pg.locator("#tabbody .n-dec").count() == nm[0] and pg.locator("#tabbody .n-key").count() == nm[1] and pg.locator("#tabbody .n-rep").count() == nm[2] and pg.locator("#tabbody .n-res").count() == nm[3] and pg.locator("#tabbody svg .edge").count() == nm[4], nm)
+    exp = sum(len(c["affected"]) for c in S["impact"]["changes"]); hot = pg.locator("#tabbody svg .edge.hot").count()
     check("change propagates along real relations (hot edges = changed evidence -> affected decisions -> resources)", hot >= exp and hot <= exp * 4, f"{hot} hot edges, {exp} evidence->decision pairs")
-    pg.click("#netexp"); check("network expands to full view", pg.is_visible("#netmodal") and pg.locator("#netbody .nn").count() > 30); pg.screenshot(path=f"{out}/06_network.png"); pg.keyboard.press("Escape"); check("Escape closes network view", not pg.is_visible("#netmodal"))
+    view(pg, "plans"); pg.click("#netexp"); check("network expands to full view", pg.is_visible("#netmodal") and pg.locator("#netbody .nn").count() > 30); pg.screenshot(path=f"{out}/06_network.png"); pg.keyboard.press("Escape"); check("Escape closes network view", not pg.is_visible("#netmodal"))
     # ---- steps 3-5
-    pg.click("#go"); pg.click("#go"); pg.wait_for_selector("#impact .impact.ok")
+    pg.click("#go"); pg.wait_for_function("() => { const n = window.LIFELINE_TEST.state().meta.next; return n && n.id === 4; }")
+    pg.click("#go"); pg.wait_for_selector("#impact .impact.ok")
     S2 = pg.evaluate("() => window.LIFELINE_TEST.state()")
     check("re-plan applied only after explicit action, approval still pending", S2["plan"]["version"] == 2 and S2["approval"]["state"] == "pending")
     pg.click("#go"); pg.wait_for_selector("text=Shelter load"); pg.screenshot(path=f"{out}/07_compare.png")
@@ -109,6 +116,7 @@ with sync_playwright() as p:
     check("units follow the NEW plan's routes", pg.evaluate(JS_ONPATH, None) < 0.8 and pg.evaluate("() => window.LIFELINE_TEST.state().plan.version") == 2)
     pg.screenshot(path=f"{out}/08_approved_moving.png")
     # ---- history
+    view(pg, "map")
     pg.click("[data-mode=hist]"); pg.locator("#tl").evaluate("e => { e.value = 40; e.dispatchEvent(new Event('input')); }"); pg.wait_for_selector("#hbanner:visible"); pg.wait_for_timeout(300)
     st40 = pg.evaluate("() => document.querySelector(\"#g1 .road[data-ent='road:R5']\").dataset.state")
     check("historical replay rebuilds the past (T+40: R5 open, plan P1)", st40 == "open" and "P1" in pg.inner_text("#hbanner")); pg.screenshot(path=f"{out}/09_history.png")
@@ -150,7 +158,7 @@ with sync_playwright() as p:
 
     # ---- autoplay with intro (fresh browser context)
     b = p.chromium.launch(); pg2 = b.new_page(viewport={"width": 1920, "height": 1080}); watch(pg2)
-    pg2.goto(BASE); pg2.wait_for_selector("#intro:visible"); check("first visit shows the 15-second intro", "bad plan" in pg2.inner_text(".introbox")); pg2.screenshot(path=f"{out}/00_intro.png")
+    pg2.goto(BASE); pg2.wait_for_selector("#intro:visible"); check("first visit shows the intro", "When reality changes" in pg2.inner_text(".intro-copy") and pg2.locator("#introgo").count() == 1); pg2.screenshot(path=f"{out}/00_intro.png")
     pg2.click("#introgo"); pg2.wait_for_selector("#caption:visible"); pg2.wait_for_selector("#caption:has-text('Your turn')", timeout=90000); pg2.wait_for_timeout(300)
     S3 = pg2.evaluate("() => window.LIFELINE_TEST.state()")
     check("autoplay runs the whole real scenario and stops for human approval", S3["plan"]["version"] == 2 and S3["approval"]["state"] == "pending" and "Your turn" in pg2.inner_text("#caption"))
@@ -162,8 +170,11 @@ with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1500, "height": 900}, reduced_motion="reduce"); pg3 = ctx.new_page(); watch(pg3)
     pg3.goto(BASE + "?nointro"); pg3.wait_for_selector("#go")
     check("prefers-reduced-motion is honoured at load", pg3.evaluate("() => document.documentElement.classList.contains('rm')"))
-    for _ in range(5): pg3.click("#go"); pg3.wait_for_timeout(350)
-    pg3.wait_for_selector("text=Scenario complete"); pill = pg3.inner_text("#pills")
+    for step in range(1, 6):
+        pg3.wait_for_function(f"() => {{ const n = window.LIFELINE_TEST.state().meta.next; return n && n.id === {step}; }}", timeout=60000)
+        pg3.click("#go")
+        pg3.wait_for_function(f"() => {{ const n = window.LIFELINE_TEST.state().meta.next; return n === null || n.id > {step}; }}", timeout=120000)
+    pg3.wait_for_function("() => window.LIFELINE_TEST.state().meta.next === null", timeout=60000); pill = pg3.inner_text("#pills")
     check("Gemini failure: app completes the scenario and says so", "unreachable" in pill and pg3.locator("#g3 .rt").count() > 8, pill[-70:].replace("\n", " "))
     pg3.screenshot(path=f"{out}/16_gemini_down.png"); b.close()
     for k in ("LIFELINE_EXTRACTOR", "GEMINI_API_KEY", "GEMINI_ENDPOINT"): os.environ.pop(k, None)

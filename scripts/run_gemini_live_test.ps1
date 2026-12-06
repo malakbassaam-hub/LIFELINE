@@ -3,16 +3,29 @@
 Securely runs the end-to-end live Gemini integration check.
 
 .DESCRIPTION
-Prompts for the API key with masked input, passes it to Python through this
-process's environment only, and restores the original environment afterward.
+Prompts for the API key with masked input (Read-Host -AsSecureString), passes it to Python only
+through this process's environment, and restores the original environment afterward. The key is
+never echoed, written to disk, or placed in a URL.
+
+Runs scripts/gemini_live_test.py, which makes real generateContent calls, validates extraction and
+briefing, checks prompt-injection quarantine, and starts the actual application to prove it uses
+live Gemini.
+
+.PARAMETER Model
+Preferred model id. On a 404 the adapter resolves a working generateContent model automatically.
+
+.EXAMPLE
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_gemini_live_test.ps1
 #>
+param([string]$Model = "gemini-3.5-flash-lite")
 
 $ErrorActionPreference = "Stop"
 $secureKey = $null
 $bstr = [IntPtr]::Zero
 $apiKey = $null
 $exitCode = 1
-$variableNames = @("GEMINI_API_KEY", "GEMINI_MODEL", "LIFELINE_EXTRACTOR")
+$variableNames = @("GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_API_VERSION", "GEMINI_MODELS_URL",
+                   "GEMINI_ENDPOINT", "LIFELINE_EXTRACTOR")
 $previous = @{}
 foreach ($name in $variableNames) {
     $previous[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
@@ -31,9 +44,13 @@ try {
         throw "No API key entered."
     }
 
+    # Never inherit a stale endpoint override from the caller: talk to the real Google API.
     $env:GEMINI_API_KEY = $apiKey
-    $env:GEMINI_MODEL = "gemini-3.5-flash-lite"
+    $env:GEMINI_MODEL = $Model
+    $env:GEMINI_API_VERSION = "v1beta"
     $env:LIFELINE_EXTRACTOR = "gemini"
+    Remove-Item Env:GEMINI_ENDPOINT -ErrorAction SilentlyContinue
+    Remove-Item Env:GEMINI_MODELS_URL -ErrorAction SilentlyContinue
     $apiKey = $null
 
     $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
@@ -54,6 +71,7 @@ try {
         throw "Python launcher failed; install Python 3.10+ or repair the Python launcher."
     }
 
+    Set-Location (Split-Path $PSScriptRoot)
     $testScript = Join-Path $PSScriptRoot "gemini_live_test.py"
     & $pythonExe @pythonPrefix $testScript
     $exitCode = $LASTEXITCODE
