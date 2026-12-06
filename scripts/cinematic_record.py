@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """LIFELINE cinematic recorder.
 
 Silent 1920x1080 Playwright recordings of real interactions. Each clip gets its own
@@ -293,23 +293,21 @@ def clip_06(pg, cam):
     boot(pg, cam)
     step(pg, cam)
     step(pg, cam)
-    nav(pg, cam, "network", 1800)
-    cam.to(pg, W * 0.5, H * 0.5, 30, 0.016)
-    settle(pg, 3600)
-    hover_click(pg, cam, "#netexpand")
-    settle(pg, 3000)
-    cam.to(pg, W * 0.30, H * 0.40, 26, 0.014)
-    settle(pg, 1400)
-    pg.mouse.wheel(0, 520)
-    settle(pg, 900)
-    pg.mouse.wheel(0, 520)
-    settle(pg, 1600)
-    pg.mouse.wheel(0, -760)
-    settle(pg, 1000)
-    map_pan(pg, cam, -260, 0)
-    settle(pg, 1400)
-    hover_click(pg, cam, "#netclose")
+    nav(pg, cam, "network", 1600)
+    settle(pg, 1200)
+    pg.evaluate("() => { if (typeof openNet === 'function') openNet(); }")
+    pg.wait_for_selector("#netmodal:not([hidden])", timeout=15000)
+    settle(pg, 2400)
+    cam.to(pg, W * 0.50, H * 0.48, 26, 0.014)
+    settle(pg, 1800)
+    cam.to(pg, W * 0.28, H * 0.34, 26, 0.014)
+    settle(pg, 2400)
+    cam.to(pg, W * 0.70, H * 0.37, 26, 0.014)
+    settle(pg, 2400)
+    cam.to(pg, W * 0.44, H * 0.62, 26, 0.014)
     settle(pg, 2800)
+    pg.evaluate("() => { const m = document.querySelector('#netmodal'); if (m) m.hidden = true; }")
+    settle(pg, 2400)
 
 
 def clip_07(pg, cam):
@@ -771,3 +769,6 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+

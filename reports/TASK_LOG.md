@@ -78,3 +78,9 @@ Test result:
   contain no audio; no secrets in tracked files.
 - Permanent deployment BLOCKED: no GitHub remote, `gh` authentication, or Render session on this
   machine. `render.yaml` is ready; owner must push and set `GEMINI_API_KEY` as a secret.
+- QA of the remaining 12 takes by contact sheet found one real defect: the first `06` take had
+  scrolled past the expanded network modal. Re-recorded `06` via a direct `openNet()` call and no page
+  wheel; the modal is now held for the core of the 44.5 s take (verified at 15/22/30 s).
+- `17` began with ~3.2 s of white page load; trimmed that from the raw WebM so the MP4 starts on the
+  diagram (17.3 s). `18`'s grey surround during the 390 px step is the real viewport resize.
+- Re-probed all 19 MP4s: 1920x1080, 30 fps, no audio; `recording_manifest.json` regenerated.
