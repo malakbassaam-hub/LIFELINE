@@ -84,3 +84,15 @@ Test result:
 - `17` began with ~3.2 s of white page load; trimmed that from the raw WebM so the MP4 starts on the
   diagram (17.3 s). `18`'s grey surround during the 390 px step is the real viewport resize.
 - Re-probed all 19 MP4s: 1920x1080, 30 fps, no audio; `recording_manifest.json` regenerated.
+
+## 2026-12-06 - Clip 12 received; 20/20 inventory complete
+
+- Owner ran `scripts/record_gemini_clip.ps1` (masked key). Clip 12: 1920x1080, 30 fps, 54.633 s,
+  9.7 MiB, no audio, no page errors.
+- Verified footage: `Extractor: gemini:gemini-3.5-flash-lite` and `Gemini live: 1 ok` in the
+  Intelligence view. The overview briefing panel stays `Template, no model` in this take; claim live
+  extraction, not a live briefing.
+- Re-probed all 20 MP4s: 1920x1080, 30 fps, zero audio streams; `recording_manifest.json` updated
+  with clip 12 included and no missing entries.
+- Deployment: GitHub CLI is not installed and no authenticated remote/Render session exists. Starting
+  with CLI installation and GitHub authentication; Render authorization is the next owner step.

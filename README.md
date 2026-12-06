@@ -1,4 +1,4 @@
-# LIFELINE V3 - Living Digital Twin
+﻿# LIFELINE V3 - Living Digital Twin
 *When reality changes, so must the plan.* LIFELINE turns reports into evidence, builds a response plan where **every decision records the evidence it depends on**, detects which decisions break when conditions change, prepares a checked repair, and asks a person to approve. **Fictional city, synthetic data. It never dispatches anyone.**
 
 ## Run (Windows, nothing to install but Python 3.10+)
@@ -14,13 +14,14 @@ Step-by-step with screenshots of the checks: `docs/WINDOWS_SETUP.md`. Tests: `py
 - **Controls**: zoom, pan, reset, fullscreen, play/pause, speed, crisis-history scrubber, Lite, Reduce motion, manual reports and condition changes.
 
 ## What is real
-Engine (evidence, conflicts, staleness, priority, planner, Decision Validity Engine, priority insertion, critic, approval, hash-chained ledger, injection quarantine, benchmark): built and tested (49/49). Gemini extraction and briefing: built with validation and fallbacks; the owner verified a live run with `gemini-3.5-flash-lite`, but it was **not re-run in the final session** because no key was available. Windows run: PASS. Permanent public deployment: **BLOCKED** on GitHub/Render authentication. See `reports/TEST_REPORT.md`.
+Engine (evidence, conflicts, staleness, priority, planner, Decision Validity Engine, priority insertion, critic, approval, hash-chained ledger, injection quarantine, benchmark): built and tested (49/49). Gemini extraction and briefing: built with validation and fallbacks; the final clip records a genuine live extraction with `gemini-3.5-flash-lite`. Hosted deployment and hosted Gemini verification are still pending. Windows run: PASS. Permanent public deployment: **BLOCKED** on GitHub/Render authentication. See `reports/TEST_REPORT.md`.
 
 ## Video clips
-Silent 1920x1080 / 30 fps recordings of real interactions are in `clips/FINAL/` (H.264 MP4, no audio; raw WebM in `clips/FINAL/raw/`). See `CLIP_INDEX.md` and `NARRATION_SCRIPT.md` there. The live-Gemini clip is not recorded yet (key required).
+Silent 1920x1080 / 30 fps recordings of real interactions are in `clips/FINAL/` (H.264 MP4, no audio; raw WebM in `clips/FINAL/raw/`). See `CLIP_INDEX.md` and `NARRATION_SCRIPT.md` there. All 20 clips are present, including the live-Gemini extraction clip.
 
 ## Optional live Gemini check
 Run `.\scripts\run_gemini_live_test.ps1` in PowerShell. It asks for the API key with masked input, runs a real `generateContent` request plus validated extraction and briefing checks, verifies injection quarantine and starts a short-lived local app process to confirm its health endpoint sees the same Gemini model configuration. The key stays in process environment variables and is never printed. This check is not a substitute for configuring `GEMINI_API_KEY` as a secret in the deployment environment. Gemini 3.5 Flash-Lite has free-tier input/output token pricing; quotas and project eligibility still apply. The test only reports success after real responses pass validation.
 
 ## Layout
 `lifeline/` engine + server | `web/` UI (city.js, map.js, focus.js, net.js, app.js) | `scenarios/` | `tests/` | `docs/` | `reports/` (results, screens, benchmark, performance) | `reference/` previous version (V2) kept untouched.
+

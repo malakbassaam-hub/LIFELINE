@@ -1,4 +1,4 @@
-# LIFELINE V3 - Test Report
+﻿# LIFELINE V3 - Test Report
 
 Date: 2026-12-06
 Checkpoint: `f68e140` (owner-approved UI and engine)
@@ -13,7 +13,7 @@ Environment: Windows 11 laptop, ~8 GB RAM, Intel UHD graphics, Chromium software
 | Browser acceptance | **FAIL 1 of 57** (56 PASS) | `tests/ui_check.py`; only the FPS floor failed |
 | Headed navigation E2E | **PASS** | `e2e_accept.py`; 7 tabs, autoplay, network, approval, replan, ledger |
 | Benchmark reproduction | **PASS** | `reports/benchmark.md`, `reports/benchmark.json` |
-| Live Gemini extraction/briefing | **NOT TESTED in this session (BLOCKED: no key)** | Owner reports a successful live run with `gemini-3.5-flash-lite`; not re-run here |
+| Live Gemini extraction | **PASS (owner-run)** | Clip 12 shows `Extractor: gemini:gemini-3.5-flash-lite` and `Gemini live: 1 ok`; the agent did not run the call |
 | Gemini failure degradation | **PASS** | UI completes and shows "Gemini unreachable (NETWORK): deterministic rules in use" |
 | Permanent deployment | **BLOCKED** | No GitHub remote / `gh` authentication / Render session available |
 
@@ -51,8 +51,8 @@ GPU were visually smooth. See "Known limitations".
   404 -> ListModels -> retry).
 - Endpoint/header contract verified: `POST .../v1beta/models/{model}:generateContent`,
   `x-goog-api-key` only. No key is stored in the repository or the environment.
-- This session did not re-run a live Google call because no key was provided. **Do not claim a live
-  run from this report.** The owner's separate live verification used `gemini-3.5-flash-lite`.
+- The owner ran the live call via the masked script; clip 12 is the evidence. The agent did not re-run it.
+  The clip's briefing panel stays `Template, no model`, so claim live extraction, not a live briefing.
 
 ## Benchmark (synthetic; measured)
 
@@ -78,4 +78,6 @@ unchanged. This is a planning simulation, not a rescue outcome.
 - Sessions are in-process memory; a free single-instance host is required (no multi-instance sharing).
 - Free hosts sleep on idle; first request after sleep is slow.
 - Synthetic city and data; greedy (non-optimal) planner; one vehicle type; no live feeds.
-- Video clips were recorded in rules mode except the Gemini clip (not recorded: key required).
+- 20 silent clips are present. Clip 12 contains a genuine live Gemini extraction (`gemini-3.5-flash-lite`, `Gemini live: 1 ok`); its overview briefing panel remains labelled `Template, no model` in that take, so do not claim a live briefing from this clip.
+
+

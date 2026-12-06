@@ -1,4 +1,4 @@
-# LIFELINE V3 - Final Submission Checklist
+﻿# LIFELINE V3 - Final Submission Checklist
 
 Updated: 2026-12-06. Source checkpoint: `f68e140`. Owner-approved UI and engine are frozen.
 Statuses are PASS / FAIL / BLOCKED / NOT TESTED. Nothing below is claimed without a run.
@@ -22,8 +22,8 @@ Statuses are PASS / FAIL / BLOCKED / NOT TESTED. Nothing below is claimed withou
 | Lite mode / reduce motion | PASS | fewer scene elements; animations off |
 | Gemini-down degradation | PASS | scenario completes; pill: "Gemini unreachable (NETWORK): deterministic rules in use" |
 | Benchmark reproduction | PASS | `reports/benchmark.md` (synthetic, seeded) |
-| Silent video library | PASS (19 of 20) | `clips/FINAL/`; H.264 1920x1080 30 fps, no audio |
-| Live Gemini clip + live re-verification | **BLOCKED** | needs owner key (secure masked entry) |
+| Silent video library | PASS (20/20) | `clips/FINAL/`; H.264 1920x1080 30 fps, no audio |
+| Live Gemini clip + live re-verification | PASS (clip 12) | genuine `gemini-3.5-flash-lite` extraction, `Gemini live: 1 ok`; briefing panel in this take is template-labelled |
 | Permanent public deployment | **BLOCKED** | no GitHub remote/auth or Render session |
 
 **The one browser failure:** the `>= 20 FPS` floor at 1920x1080 on software rendering, measured
@@ -84,3 +84,4 @@ Do **not** submit a temporary Cloudflare tunnel as the production deployment.
 Synthetic city/data; greedy planner; one vehicle type; plan-based unit motion; no live feeds;
 13.8 FPS on software rendering; in-process session store (single free instance); free hosts sleep
 on idle. This is decision support, not a dispatch system and not a claim about real lives saved.
+
