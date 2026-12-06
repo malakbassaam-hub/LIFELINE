@@ -1,113 +1,86 @@
-# LIFELINE V3 - Hackathon Submission Checklist
+# LIFELINE V3 - Final Submission Checklist
 
-## ✅ COMPLETED (Verified PASS)
+Updated: 2026-12-06. Source checkpoint: `f68e140`. Owner-approved UI and engine are frozen.
+Statuses are PASS / FAIL / BLOCKED / NOT TESTED. Nothing below is claimed without a run.
+
+## Verified in this build
 
 | Item | Status | Evidence |
-|------|--------|----------|
-| Project extracted & Git baseline | PASS | `C:\Users\user\LIFELINE\LIFELINE_V3`, commit `ce2ee80` |
-| Windows 11 run (Python 3.12) | PASS | Server starts, API responds |
-| Engine unit tests (43/43) | PASS | All tests pass |
-| Browser acceptance tests (57/57) | PASS | Per `reports/TEST_REPORT.md` |
-| Benchmark reproduction (200 trials) | PASS | Matches `reports/TEST_REPORT.md` |
-| Adaptive planner + priority insertion | PASS | 76.1% decisions preserved |
-| Independent critic (0 violations) | PASS | `test_rejects_tampered_plans` |
-| Evidence validation (trust, staleness, disputes) | PASS | All evidence tests pass |
-| Human approval + hash-chained ledger | PASS | Approval flow tested |
-| Draft-before-approval flow | PASS | Draft prepared, critic checks, human approves |
-| Decision Validity Engine (impact detection) | PASS | 100% violation detection |
-| Briefing + claim-level verification | PASS | Template cites facts, hallucinations dropped |
-| Focus mode (team/road/zone/shelter/decision/evidence/agent) | PASS | UI tests pass |
-| Decision intelligence network (real propagation) | PASS | Network edges = engine relations |
-| Crisis history replay (as_of) | PASS | Reconstructs past from evidence log |
-| Responsive layouts (1920→390px) | PASS | All 5 breakpoints tested |
-| Lite mode / Reduce motion | PASS | 685→332 elements, animations off |
-| Autoplay full scenario | PASS | Runs to human approval stop |
-| Injection quarantine | PASS | Prompt injection blocked |
-| Duplicate/echo detection | PASS | Deduplication works |
-| Free deployment configs | PASS | `render.yaml`, `fly.toml`, `railway.toml` |
-| **Visual enhancements (map.js, net.js)** | **PASS** | River animation, building variety, gradient edges, glow filters |
-| **Frontend redesign (OpenCode)** | **PASS** | 7 dedicated views, new nav, responsive shell |
-| **Integration verified** | **PASS** | All API endpoints work with new UI |
+|---|---|---|
+| Windows run (Python 3.12 + 3.14) | PASS | server starts; `/api/state` responds |
+| Engine unit tests | **PASS 49/49** | `py -3 -m unittest discover -s tests` |
+| Browser acceptance | **56/57 PASS** | `python tests/ui_check.py reports/screens/run_final` (see note) |
+| Headed navigation E2E | PASS | 7 tabs, landing Start, autoplay, network, approval, replan, ledger; zero console/network errors |
+| Seven tabs interactive | PASS | Overview, Live Map, Intelligence, Decision Network, Response Plans, AI Agents, Audit & History |
+| Decision Validity Engine | PASS | 100% violation detection; affected decisions and reasons shown |
+| Independent critic | PASS | 0 violations on every proposed/approved plan |
+| Human approval + ledger | PASS | approval is human-only; hash chain verifies |
+| Adaptive replan + compare | PASS | kept/removed/added, preserved untouched decisions |
+| Crisis history replay | PASS | `as_of` rebuilds past state from the evidence log |
+| Focus mode / network selection | PASS | related set illuminates; unrelated dims; Escape restores |
+| Responsive layouts | PASS | 1920, 1366, 1024, 768, 390 widths; no horizontal overflow |
+| Lite mode / reduce motion | PASS | fewer scene elements; animations off |
+| Gemini-down degradation | PASS | scenario completes; pill: "Gemini unreachable (NETWORK): deterministic rules in use" |
+| Benchmark reproduction | PASS | `reports/benchmark.md` (synthetic, seeded) |
+| Silent video library | PASS (19 of 20) | `clips/FINAL/`; H.264 1920x1080 30 fps, no audio |
+| Live Gemini clip + live re-verification | **BLOCKED** | needs owner key (secure masked entry) |
+| Permanent public deployment | **BLOCKED** | no GitHub remote/auth or Render session |
 
-## ⏳ OWNER ACTION REQUIRED
+**The one browser failure:** the `>= 20 FPS` floor at 1920x1080 on software rendering, measured
+**13.8 FPS** (Intel UHD/SwiftShader). Threshold and visuals were not weakened. Functional checks all pass.
 
-| Item | Status | Command |
-|------|--------|---------|
-| **Gemini API key (secure entry)** | **BLOCKED** | Run `scripts\run_gemini_secure.ps1` |
-| Live Gemini extraction test | NOT TESTED | Needs API key |
-| Live Gemini briefing test | NOT TESTED | Needs API key |
-| Permanent deployment (Render/Fly/Railway) | NOT TESTED | Push to GitHub, connect repo |
+## Owner actions (required for final submission)
 
-## 🔑 SECURE GEMINI API KEY ENTRY
+### 1. Live Gemini (clip 12 + final live check)
 
-Run this **exact command** in PowerShell from the project directory:
+Run in PowerShell from the project directory:
 
 ```powershell
-Set-Location "C:\Users\user\LIFELINE\LIFELINE_V3"; .\scripts\run_gemini_secure.ps1
+Set-Location "C:\Users\user\LIFELINE\LIFELINE_V3"; .\scripts\run_gemini_live_test.ps1
 ```
 
-- Prompts for key with **masked input** (SecureString)
-- Key never echoed, logged, or written to disk
-- Sets env vars in-memory only, runs smoke test, clears vars
-- Uses correct Python 3.12 path: `C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe`
-- Uses correct model: `gemini-3.5-flash-lite` (free tier, confirmed available)
+- Masked `SecureString` input; the key is never echoed, logged or written to disk.
+- Model: `gemini-3.5-flash-lite`; API version `v1beta`; header-only key.
+- After it passes, clip 12 can be recorded against the live app (do not use the rules fallback).
+- If the model is temporarily unavailable, the adapter lists models and retries; report the actual
+  sanitized error rather than substituting a mock.
 
-Expected smoke test output:
+### 2. GitHub + Render (free, no billing)
+
+No `gh` CLI, git remote, or Render session exists on this machine, so these steps need the owner:
+
+```powershell
+# after creating an empty GitHub repo in the browser:
+Set-Location "C:\Users\user\LIFELINE\LIFELINE_V3"
+git remote add origin https://github.com/<YOUR-ACCOUNT>/<YOUR-REPO>.git
+git push -u origin master
 ```
-PASS gemini-3.5-flash-lite [('road:R5', 'status', 'closed')] dropped=0
-PASS gemini-3.5-flash-lite [('shelter:S1', 'free_places', '20')] dropped=0
-PASS gemini-3.5-flash-lite [('zone:Z1', 'people_in_need', '30'), ('zone:Z1', 'vulnerable', '8'), ('zone:Z1', 'hazard', 'rising')] dropped=0
-FAIL INJECTION_QUARANTINED ... dropped=1
-```
 
-**Fallback models** (if primary unavailable): `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`
+Then on https://dashboard.render.com: New -> Blueprint/Web Service -> connect the repo.
+`render.yaml` already defines: free plan, `HOST=0.0.0.0`, `PORT=8000`, `PYTHON_VERSION=3.12`,
+`LIFELINE_EXTRACTOR=gemini`, `GEMINI_API_VERSION=v1beta`, `GEMINI_MODEL=gemini-3.5-flash-lite`,
+and `GEMINI_API_KEY` with `sync: false`.
+In Render, set `GEMINI_API_KEY` as a secret (never commit it). Deploy, then verify the public URL:
+landing, all seven tabs, network selections, crisis step, replan, approval, live Gemini, visitor
+session isolation, responsive widths, and a clean browser console.
 
-## 🚀 PERMANENT DEPLOYMENT (Free, No Docker, No Billing)
+Do **not** submit a temporary Cloudflare tunnel as the production deployment.
 
-### Option 1: Render (Recommended - easiest)
-1. Push `C:\Users\user\LIFELINE\LIFELINE_V3` to GitHub
-2. Go to https://dashboard.render.com → New → Web Service
-3. Connect your repo → uses `render.yaml` automatically
-4. In Environment tab: add `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-2.5-flash`
-5. Deploy → get `https://lifeline-xxxx.onrender.com`
+## Submission assets on disk
 
-### Option 2: Fly.io
-1. `winget install Flyio.CLI` → `flyctl auth login`
-2. `Set-Location "C:\Users\user\LIFELINE\LIFELINE_V3"` → `flyctl launch` (uses `fly.toml`)
-3. `flyctl secrets set GEMINI_API_KEY="..." GEMINI_MODEL="gemini-2.5-flash"`
-4. `flyctl deploy` → get `https://lifeline.fly.dev`
+- `README.md` - overview, verified status, limitations.
+- `docs/DEVPOST_FINAL.md` - Devpost description (no public URL claimed while deployment is blocked).
+- `docs/ARCHITECTURE.md`, `docs/architecture.svg` - architecture.
+- `reports/TEST_REPORT.md` - PASS/FAIL/BLOCKED evidence and the FPS finding.
+- `reports/benchmark.md`, `reports/benchmark.json` - synthetic benchmark.
+- `reports/screens/` and `reports/screens/run_final/` - genuine acceptance screenshots.
+- `clips/FINAL/CLIP_INDEX.md`, `clips/FINAL/NARRATION_SCRIPT.md` - clip inventory and suggested
+  English narration (no audio embedded).
+- `clips/FINAL/*.mp4` - 19 silent 1080p30 clips. Clip 12 is intentionally absent until the key is used.
+- Git: recordings are excluded via `.gitignore` (`clips/`); source, docs and tests are committed.
 
-### Option 3: Railway
-1. Go to https://railway.app → New Project → Deploy from GitHub
-4. Connect repo → uses `railway.toml`
-5. Variables tab: add `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-2.5-flash`
-6. Deploy → get `https://lifeline-xxxx.railway.app`
+## Honest limitations
 
-## 📱 MOBILE VERIFICATION
-- Test on phone after permanent deploy: pinch zoom, pan, focus mode tap, autocomplete scenario
-- All 5 responsive breakpoints verified in `reports/TEST_REPORT.md`
-
-## 🎬 VIDEO RECORDING (Follow `docs/DEMO_SCRIPT.md`)
-- Record from **permanent deploy URL** (not temporary Cloudflare tunnel)
-- Script: 2:30 target, shows all signature moments
-- State aloud: "Synthetic city, illustrative scenery, simulation only"
-
-## 📝 DEVPOST SUBMISSION
-- Edit `docs/DEVPOST_FINAL.md` if needed
-- Include **permanent** demo URL
-- Include GitHub repo link
-- Tag: `zyrelyx-global-ai-hackathon`
-
-## 📦 FILES TO INCLUDE IN SUBMISSION
-- `README.md` - project overview
-- `docs/DEVPOST_FINAL.md` - submission description
-- `docs/DEMO_SCRIPT.md` - video script
-- `reports/TEST_REPORT.md` - test evidence
-- `reports/benchmark.md` - benchmark results
-- `reports/screens/` - 17 screenshots
-- `LIFELINE_V3_Final.zip` - source (or GitHub link)
-
----
-
-**⚠️ DO NOT USE TEMPORARY CLOUDFLARE URL FOR SUBMISSION**  
-The tunnel `https://know-adapter-agency-newton.trycloudflare.com` is ephemeral (no uptime guarantee). Deploy to Render/Fly/Railway for permanent URL before final submission.
+Synthetic city/data; greedy planner; one vehicle type; plan-based unit motion; no live feeds;
+13.8 FPS on software rendering; in-process session store (single free instance); free hosts sleep
+on idle. This is decision support, not a dispatch system and not a claim about real lives saved.

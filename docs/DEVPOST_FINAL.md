@@ -5,7 +5,9 @@
 **How we built it.** Python standard library (evidence resolver, declared priority rules, constrained planner with priority insertion, Decision Validity Engine, independent critic, hash-chained ledger), a Gemini collector and briefing writer whose output must pass code-level grounding checks, and a dependency-free SVG/JS front end.
 **Agents.** Collector (LLM, guarded), Evidence Verifier, Planner, Validity Engine, Critic, Briefing writer. Planner drafts repairs autonomously; the critic gates them; a person approves.
 **Challenges.** Keeping the AI useful but never authoritative: every claim is checked against evidence; the engine stays deterministic and testable.
-**Measured results.** See reports/benchmark.md (synthetic, seeded; not real-world outcomes). 43 engine tests and 57 browser checks pass in our build environment.
-**Live demo:** https://know-adapter-agency-newton.trycloudflare.com (temporary Cloudflare tunnel; permanent deploy on Render/Fly/Railway via repo)
-**Limits (honest).** Synthetic data and city, greedy planner, one scenario, no live feeds, plan-based unit motion, not for real emergencies.
-**Built with.** Python, Gemini API (optional), SVG/JavaScript, Playwright (tests).
+**Measured results.** See reports/benchmark.md (synthetic, seeded; not real-world outcomes). Engine tests 49/49 PASS. Browser acceptance 56/57 PASS; the single failure is the 20 FPS floor on the software-rendered test machine (13.8 FPS), not a functional failure.
+**Gemini.** The Collector uses `gemini-3.5-flash-lite` through the Generative Language REST API. The owner verified a live extraction/briefing run; the final session did not re-run it because no key was available. All model output passes `guard.validate_claims`; failures degrade to a visibly labelled rules fallback and never invent data.
+**Video.** Silent 1920x1080/30 fps clips of real interactions are in `clips/FINAL/` (`CLIP_INDEX.md`, `NARRATION_SCRIPT.md`). No voice, music or subtitles.
+**Live demo:** **BLOCKED / not deployed.** No GitHub remote, GitHub authentication, or Render session was available in the final session, so no public URL is claimed. `render.yaml` is ready (free plan, `GEMINI_API_KEY` as a secret, `GEMINI_MODEL=gemini-3.5-flash-lite`). A temporary tunnel is not presented as production.
+**Limits (honest).** Synthetic data and city, greedy planner, one scenario, no live feeds, plan-based unit motion, 13.8 FPS on software rendering, in-process session store (single instance), not for real emergencies.
+**Built with.** Python standard library, Gemini API (Collector only), SVG/JavaScript, Playwright (tests and recording).

@@ -61,3 +61,20 @@ Test result:
 - Gemini-down degradation: PASS in-app with `GEMINI_ENDPOINT=http://127.0.0.1:9/{model}`; scenario
   completes, pill says "Gemini unreachable (NETWORK): deterministic rules in use", no invented data.
 - Live Google `generateContent`: NOT TESTED / BLOCKED (owner key not entered).
+
+## 2026-12-06 - Final cinematic recording and submission package
+
+- Replaced the unsafe demo recorder with `scripts/cinematic_record.py`: one browser context per clip,
+  1920x1080 capture, real mouse/click interactions, raw WebM preserved, H.264 MP4 (no audio),
+  incremental results, verified with ffprobe.
+- Recorded 19 of 20 clips in `clips/FINAL/` (1920x1080, 30 fps, H.264, no audio; raw in `raw/`).
+  The Decision Network interaction clip was re-recorded after two real defects were found and fixed:
+  the expanded modal hides nodes below the fold (scroll before visibility), and Escape closes the
+  modal (clear focus only at the end, not between selections).
+- Clip 12 (live Gemini) is BLOCKED: no API key is present and no mock/fallback was substituted.
+- Created `reports/TEST_REPORT.md`, `clips/FINAL/CLIP_INDEX.md`, `clips/FINAL/NARRATION_SCRIPT.md`;
+  updated `README.md`, `docs/DEVPOST_FINAL.md`, `SUBMISSION_CHECKLIST.md`.
+- Verified: engine 49/49 PASS; browser 56/57 PASS (only the 13.8 FPS floor fails); 19 MP4s play and
+  contain no audio; no secrets in tracked files.
+- Permanent deployment BLOCKED: no GitHub remote, `gh` authentication, or Render session on this
+  machine. `render.yaml` is ready; owner must push and set `GEMINI_API_KEY` as a secret.

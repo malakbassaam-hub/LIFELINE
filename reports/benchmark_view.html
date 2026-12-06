@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>LIFELINE benchmark</title>
+<style>
+html,body{margin:0;background:#0b1522;color:#e8f1fb;font:20px/1.55 'Segoe UI',system-ui,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:48px 56px}
+h1{font-size:38px;margin:0 0 6px;letter-spacing:.3px}
+.sub{color:#8ea7bf;margin:0 0 26px;font-size:17px}
+pre{white-space:pre-wrap;background:#0d1d30;border:1px solid #223c58;border-radius:14px;padding:30px 34px;font:18px/1.6 Consolas,monospace;color:#dbe8f7;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+b{color:#43e5ca}
+</style>
+<div class="wrap"><h1>Verified benchmark results</h1>
+<p class="sub">Synthetic flood trials. Generated from <code>reports/benchmark.md</code>; no results were edited for recording.</p>
+<pre># Benchmark (measured)
+
+Command: `python -m lifeline.bench --trials 20 --seed 2026`. Synthetic flood trials on the Ardenmere graph, 1-3 random changes per trial
+(road closure, shelter cut, team breakdown, bigger head-count, disputed road). Ground truth = independent critic. 20 of 20 trials
+made the original plan invalid. **This shows the mechanism works on synthetic data; it is not evidence about real disasters.**
+
+| Metric | Baseline (no tracking) | Full re-plan (no tracking) | LIFELINE |
+|---|---:|---:|---:|
+| Violating decisions left in the plan | 80 | 0 (0 violations) | 0 (0 violations) |
+| People assigned to invalid missions | 718 | 0 | 0 |
+| Invalid decisions detected | none (0%) | not reported | 100.0% of violation instances; precision 100.0% |
+| Still-valid decisions preserved | 100% (but plan is invalid) | 35.2% | 67.6% (100.0% with priority insertion off) |
+| Untouched decisions preserved | 100% | n/a | 100.0% |
+| People served after repair | n/a | 1958 | 1958 |
+| Median time (ms) | 0 | 1.58 | 6.37 (assess 0.42; p95 10.89) |
+| Unserved cases reported with a reason | none | yes | in 7 trials |
+| &quot;No route&quot; claims independently re-checked | n/a | n/a | 5 checked, 0 wrong |
+
+### Priority insertion (new tier-1 case arrives while lower-priority work is queued)
+100 synthetic trials (seed 7): insertion triggered in 73; total tier-1 SLA overrun 12837 min without vs **7290 min with**; 327 lower-priority missions rescheduled; every plan passed the critic: True; people served unchanged: True.
+
+Limits: the planner is a greedy heuristic (not optimal); full re-plan keeps decisions only by chance of identical output; &quot;served people&quot; is a planning
+figure, not a rescue outcome; ground truth shares the evidence resolver with LIFELINE (the critic does not share planner or validity code).
+</pre></div>
