@@ -96,3 +96,16 @@ Test result:
   with clip 12 included and no missing entries.
 - Deployment: GitHub CLI is not installed and no authenticated remote/Render session exists. Starting
   with CLI installation and GitHub authentication; Render authorization is the next owner step.
+
+## 2026-12-06 - GitHub publication; Render authorization pending
+
+- Installed GitHub CLI 2.106.1 (user scope). Existing keyring auth was present for
+  `malakbassaam-hub` with `repo` scope; no new token was created or printed.
+- Secret scan of all tracked files: zero matches for Google keys, GitHub tokens, or private keys.
+  `clips/` (including `raw/`) is ignored; 139 tracked files; no `.env` tracked.
+- Created public repo https://github.com/malakbassaam-hub/LIFELINE and pushed `master`.
+- Fresh-clone deployment check: `python run.py` on port 8020 returned home 200 and `/api/state` 200
+  in rules mode, confirming the pushed tree is runnable without local-only files.
+- `gh` auth status and public repo HTTP 200 verified.
+- Render: no Render CLI, token, config, or credential-manager entry exists. Free Blueprint deploy
+  requires the owner to sign in and set `GEMINI_API_KEY`; link prepared in `SUBMISSION_CHECKLIST.md`.

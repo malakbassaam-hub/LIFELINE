@@ -14,7 +14,7 @@ Step-by-step with screenshots of the checks: `docs/WINDOWS_SETUP.md`. Tests: `py
 - **Controls**: zoom, pan, reset, fullscreen, play/pause, speed, crisis-history scrubber, Lite, Reduce motion, manual reports and condition changes.
 
 ## What is real
-Engine (evidence, conflicts, staleness, priority, planner, Decision Validity Engine, priority insertion, critic, approval, hash-chained ledger, injection quarantine, benchmark): built and tested (49/49). Gemini extraction and briefing: built with validation and fallbacks; the final clip records a genuine live extraction with `gemini-3.5-flash-lite`. Hosted deployment and hosted Gemini verification are still pending. Windows run: PASS. Permanent public deployment: **BLOCKED** on GitHub/Render authentication. See `reports/TEST_REPORT.md`.
+Engine (evidence, conflicts, staleness, priority, planner, Decision Validity Engine, priority insertion, critic, approval, hash-chained ledger, injection quarantine, benchmark): built and tested (49/49). Gemini extraction and briefing: built with validation and fallbacks; clip 12 records a genuine live extraction with `gemini-3.5-flash-lite` (the briefing panel stays template-labelled in that take). Windows run: PASS. Source is public at https://github.com/malakbassaam-hub/LIFELINE; permanent Render deployment is pending owner authorization. See `reports/TEST_REPORT.md`.
 
 ## Video clips
 Silent 1920x1080 / 30 fps recordings of real interactions are in `clips/FINAL/` (H.264 MP4, no audio; raw WebM in `clips/FINAL/raw/`). See `CLIP_INDEX.md` and `NARRATION_SCRIPT.md` there. All 20 clips are present, including the live-Gemini extraction clip.
@@ -22,6 +22,14 @@ Silent 1920x1080 / 30 fps recordings of real interactions are in `clips/FINAL/` 
 ## Optional live Gemini check
 Run `.\scripts\run_gemini_live_test.ps1` in PowerShell. It asks for the API key with masked input, runs a real `generateContent` request plus validated extraction and briefing checks, verifies injection quarantine and starts a short-lived local app process to confirm its health endpoint sees the same Gemini model configuration. The key stays in process environment variables and is never printed. This check is not a substitute for configuring `GEMINI_API_KEY` as a secret in the deployment environment. Gemini 3.5 Flash-Lite has free-tier input/output token pricing; quotas and project eligibility still apply. The test only reports success after real responses pass validation.
 
+## Deploy (free Render)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/malakbassaam-hub/LIFELINE)
+
+The repo is public and `render.yaml` defines the free plan. Set `GEMINI_API_KEY` as a secret when
+prompted; no billing is required. GitHub: https://github.com/malakbassaam-hub/LIFELINE
+
 ## Layout
 `lifeline/` engine + server | `web/` UI (city.js, map.js, focus.js, net.js, app.js) | `scenarios/` | `tests/` | `docs/` | `reports/` (results, screens, benchmark, performance) | `reference/` previous version (V2) kept untouched.
+
 

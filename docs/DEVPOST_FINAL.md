@@ -1,4 +1,4 @@
-# Devpost description (edit; delete anything you did not verify yourselves)
+﻿# Devpost description (edit; delete anything you did not verify yourselves)
 **Tagline.** When reality changes, so must the plan.
 **Inspiration.** In a flood a plan that was right at 18:00 can be wrong at 18:45, and nobody can see which parts broke or why.
 **What it does.** LIFELINE reads reports (Gemini with validation, or deterministic rules), keeps every piece of evidence with its source and age, and builds a plan where each decision records the evidence it relies on and the conditions that would break it. When evidence changes it shows the change travelling through a live dependency network, marks the broken decisions, prepares a repair, has an independent critic check it, and waits for a human. Disputed information is planned around conservatively and ranked for verification. A living isometric digital twin shows roads, bridges, zones, shelters and teams moving on the plan.
@@ -6,8 +6,9 @@
 **Agents.** Collector (LLM, guarded), Evidence Verifier, Planner, Validity Engine, Critic, Briefing writer. Planner drafts repairs autonomously; the critic gates them; a person approves.
 **Challenges.** Keeping the AI useful but never authoritative: every claim is checked against evidence; the engine stays deterministic and testable.
 **Measured results.** See reports/benchmark.md (synthetic, seeded; not real-world outcomes). Engine tests 49/49 PASS. Browser acceptance 56/57 PASS; the single failure is the 20 FPS floor on the software-rendered test machine (13.8 FPS), not a functional failure.
-**Gemini.** The Collector uses `gemini-3.5-flash-lite` through the Generative Language REST API. The owner verified a live extraction/briefing run; the final session did not re-run it because no key was available. All model output passes `guard.validate_claims`; failures degrade to a visibly labelled rules fallback and never invent data.
+**Gemini.** The Collector uses `gemini-3.5-flash-lite` through the Generative Language REST API. Clip 12 records a genuine live extraction (`Extractor: gemini:gemini-3.5-flash-lite`, `Gemini live: 1 ok`); that take keeps the briefing panel template-labelled, so the live claim is limited to extraction. All model output passes `guard.validate_claims`; failures degrade to a visibly labelled rules fallback and never invent data.
 **Video.** Silent 1920x1080/30 fps clips of real interactions are in `clips/FINAL/` (`CLIP_INDEX.md`, `NARRATION_SCRIPT.md`). No voice, music or subtitles.
-**Live demo:** **BLOCKED / not deployed.** No GitHub remote, GitHub authentication, or Render session was available in the final session, so no public URL is claimed. `render.yaml` is ready (free plan, `GEMINI_API_KEY` as a secret, `GEMINI_MODEL=gemini-3.5-flash-lite`). A temporary tunnel is not presented as production.
+**Live demo:** source is public at https://github.com/malakbassaam-hub/LIFELINE. Render deployment is in progress on the free plan with `render.yaml` (`GEMINI_API_KEY` as a secret, `GEMINI_MODEL=gemini-3.5-flash-lite`). The public URL will be added after the owner authorizes Render; a temporary tunnel is not presented as production.
 **Limits (honest).** Synthetic data and city, greedy planner, one scenario, no live feeds, plan-based unit motion, 13.8 FPS on software rendering, in-process session store (single instance), not for real emergencies.
 **Built with.** Python standard library, Gemini API (Collector only), SVG/JavaScript, Playwright (tests and recording).
+
