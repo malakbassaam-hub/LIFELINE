@@ -413,13 +413,18 @@ def clip_11(pg, cam):
 def clip_12(pg, cam):
     boot(pg, cam)
     nav(pg, cam, "intel", 1000)
+    before = len(state(pg)["reports"])
     send_report(pg, cam)
+    try:
+        pg.wait_for_function("(n) => window.LIFELINE_TEST.state().reports.length > n", arg=before, timeout=90000)
+    except Exception:
+        pass
     nav(pg, cam, "intel", 1400)
-    settle(pg, 2600)
+    settle(pg, 3200)
     loc = pg.locator("#feed .rep").first
     if loc.count():
         hover_click(pg, cam, loc, 300)
-        settle(pg, 3000)
+        settle(pg, 3800)
         pg.keyboard.press("Escape")
         settle(pg, 900)
     nav(pg, cam, "overview", 1000)
@@ -427,7 +432,12 @@ def clip_12(pg, cam):
     gem = pg.locator("#gembr")
     if gem.count() and gem.is_enabled():
         hover_click(pg, cam, "#gembr")
-        settle(pg, 7000)
+        try:
+            pg.wait_for_function("() => window.LIFELINE_TEST.state().brief.mode !== 'template'", timeout=90000)
+        except Exception:
+            pass
+        settle(pg, 4500)
+    cam.to(pg, W * 0.76, H * 0.58, 24, 0.016)
     settle(pg, 2600)
 
 
