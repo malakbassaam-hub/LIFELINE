@@ -110,3 +110,24 @@ Test result:
 - Render: no Render CLI, token, config, or credential-manager entry exists. Free Blueprint deploy
   requires the owner to sign in and set `GEMINI_API_KEY`; link prepared in `SUBMISSION_CHECKLIST.md`.
 - Removed the fixed `PORT=8000` from `render.yaml`: Render injects `PORT`; binding a hard-coded port can fail its router. The app now binds the platform-provided port while keeping `HOST=0.0.0.0`.
+
+## 2026-12-06 - Production acceptance: live extraction variance and deterministic drill trigger
+
+- Render deployment is live at https://lifeline-aqxv.onrender.com (commit 1b90768); `/api/health`
+  returns 200 with `extractor=gemini`, `llm_configured=true`, `model=gemini-3.5-flash-lite`.
+- Public acceptance run found a real production issue: after step 2 the live Gemini extraction
+  produced valid but off-plan evidence (R5/R16), while the shelter/team updates ("Ardenmere High
+  School", "Team Charlie") were returned as `no_claims`. The plan was untouched, so the expected
+  crisis impact and `.impact.bad` never appeared.
+- Fix: `Session._drill_trigger`. If phase 2's live-extracted updates leave the current plan
+  unaffected, the synthetic drill closes one dependency the plan actually uses (road, then team,
+  then shelter) using the deterministic rules extractor. The report is labelled `rules:scenario`
+  with a synthetic-drill note; it still goes through `guard.validate_claims`. Operator-entered
+  reports continue to use live Gemini. This keeps the guided drill reproducible without hiding
+  extraction variability.
+- Also fixed `tests/ui_check.py` to exit fullscreen before the responsive viewport loop (headless
+  Chromium could leave the window fullscreen, causing a protocol error on resize).
+- Verification: engine `python -m unittest discover -s tests` 49/49 PASS; benchmark unchanged;
+  mock no-claims test forces the drill and confirms a plan-used road is closed and the impact is
+  triggered; local rules step 1-5, re-plan, compare and approval PASS. The FPS floor remains an
+  environment limitation (3-14 FPS in software-rendered headless Chromium).

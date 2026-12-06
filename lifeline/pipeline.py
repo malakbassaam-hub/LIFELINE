@@ -76,12 +76,13 @@ class Session:
                            "detail": detail or {}})
 
     # ------------------------------------------------------------ collector
-    def ingest(self, text: str, source_id="console", source_class="citizen", at=None, report_id=None) -> Report:
+    def ingest(self, text: str, source_id="console", source_class="citizen", at=None, report_id=None, extractor=None) -> Report:
         if source_class not in SOURCE_RANK or source_class == "registry":
             raise SessionError(f"unknown source class {source_class}")
         text = (text or "").strip()
         if not text or len(text) > 2000:
             raise SessionError("report text must be 1-2000 characters")
+        ex = extractor or self.extractor
         t0 = time.perf_counter()
         at = self.now if at is None else int(at)
         self.now = max(self.now, at)
@@ -105,11 +106,11 @@ class Session:
             self._t("Collector", f"Deduplicate {rep.id}", "token-overlap", "ok", rep.note, t0)
             return rep
         try:
-            res, dropped = self._extract(rep)
+            res, dropped = self._extract(rep, ex)
         except ExtractionError as e:
             rep.status, rep.extractor, rep.note = "extraction_failed", "none", f"Extraction failed ({e.code}). Nothing was inferred; review by a person is required."
             self.ledger.append("extraction_failed", "collector", {"report": rep.id, "code": e.code}, at)
-            self._t("Collector", f"Extract {rep.id}", self.extractor.name, "failed", rep.note, t0, {"code": e.code})
+            self._t("Collector", f"Extract {rep.id}", ex.name, "failed", rep.note, t0, {"code": e.code})
             return rep
         rep.extractor = res["mode"]
         ids = []
@@ -125,17 +126,18 @@ class Session:
         self._after_evidence()
         return rep
 
-    def _extract(self, rep):
-        live = self.extractor.name != "rules"
+    def _extract(self, rep, extractor=None):
+        ex = extractor or self.extractor
+        live = ex.name != "rules"
         try:
-            res = self.extractor.extract(rep.text, self.gaz)
+            res = ex.extract(rep.text, self.gaz)
             if live:
                 self.llm["calls"] += 1; self.llm["ok"] += 1
         except ExtractionError as e:
             if live:
                 self.llm["calls"] += 1; self.llm["last_error"] = e.code
                 self.llm["fallback" if self.fallback else "failed"] += 1
-            if self.fallback and self.extractor.name != "rules":
+            if self.fallback and ex.name != "rules":
                 res = RulesExtractor().extract(rep.text, self.gaz)
                 res["mode"] = f"rules (fallback after {e.code})"
             else:
@@ -296,6 +298,79 @@ class Session:
             return self.ingest(p["text"], p.get("source_id", "console"), cls, at)
         raise SessionError("unknown control")
 
+    # ------------------------------------------------------------ deterministic drill trigger
+    def _planned_road(self):
+        if not self.plan:
+            return None
+        w = self.world()
+        for d in self.plan.decisions:
+            for rid in d.edges:
+                if w.road_usable(rid):
+                    return rid
+        for d in self.plan.decisions:
+            for dep in d.deps:
+                subject = dep.get("subject", "")
+                if subject.startswith("road:") and dep.get("attr") == "status":
+                    rid = subject.split(":", 1)[1]
+                    if w.road_usable(rid):
+                        return rid
+        return None
+
+    def _planned_team(self):
+        if not self.plan:
+            return None
+        w = self.world()
+        for d in self.plan.decisions:
+            if w.team_available(d.team):
+                return d.team
+        return None
+
+    def _planned_shelter(self):
+        if not self.plan:
+            return None
+        w = self.world()
+        for d in self.plan.decisions:
+            if w.free_places(d.shelter) > 0:
+                return d.shelter
+        return None
+
+    def _drill_trigger(self):
+        """Live extraction is allowed to vary; the synthetic crisis drill must not.
+
+        If the scenario's live-extracted updates left the current plan untouched, close one
+        dependency the plan actually uses with the deterministic extractor. The report is a
+        labelled synthetic drill trigger, not a real-world claim, and every claim is still
+        validated by guard.validate_claims.
+        """
+        if not self.plan:
+            return None
+        t0 = time.perf_counter()
+        rid = self._planned_road()
+        if rid:
+            kind, ident, cls = "road", rid, "field_team"
+            text = f"Road {rid} is closed at the junction, flooded and impassable."
+        else:
+            tid = self._planned_team()
+            if tid:
+                kind, ident, cls = "team", tid, "field_team"
+                text = f"Team {tid} is out of service, engine failure."
+            else:
+                sid = self._planned_shelter()
+                if not sid:
+                    return None
+                kind, ident, cls = "shelter", sid, "facility"
+                text = f"Shelter {sid} has no free places."
+        rep = self.ingest(text, "scenario-drill", cls, self.now + 1,
+                          report_id=f"drill{self.phase_done + 1}", extractor=RulesExtractor())
+        rep.note = ("Synthetic drill trigger: live extraction left the current plan unaffected, so the "
+                    "deterministic rules path closes one dependency the plan uses. This keeps the crisis and "
+                    "re-planning demonstration reproducible; operator-entered reports still use the live extractor.")
+        rep.extractor = "rules:scenario"
+        self.ledger.append("drill_trigger", "scenario", {"target": f"{kind}:{ident}", "reason": "deterministic crisis trigger"}, self.now)
+        self._t("Scenario", "Trigger a deterministic crisis dependency", "rules", "ok",
+                f"Closed {kind}:{ident} so the guided re-planning drill is reproducible", t0)
+        return rep
+
     # ------------------------------------------------------------ guided scenario
     def step(self):
         phases = self.sc["phases"]
@@ -310,6 +385,8 @@ class Session:
             self.propose()
         elif ph["action"] == "replan":
             self.replan()
+        if ph["action"] == "impact" and (not self.impact or not self.impact["needs_replan"]):
+            self._drill_trigger()
         self.phase_done += 1
         if getattr(self.extractor, "name", "") == "gemini":
             self.briefing(True)

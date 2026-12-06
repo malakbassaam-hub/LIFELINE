@@ -130,9 +130,17 @@ with sync_playwright() as p:
     check("drag pans the map", abs(vb3["x"] - vb2["x"]) > 5 or abs(vb3["y"] - vb2["y"]) > 5); pg.click("#zreset"); check("reset view restores the full city", pg.evaluate("() => window.LIFELINE_TEST.vb()") == vb0)
     try:
         pg.click("#zfull"); pg.wait_for_timeout(400); fs = pg.evaluate("() => !!document.fullscreenElement")
-        (check if fs else skip)("fullscreen map", "fullscreen entered" if fs else "headless Chromium refused fullscreen; button exists and calls requestFullscreen")
-        if fs: pg.evaluate("() => document.exitFullscreen()"); pg.wait_for_timeout(400)
+        if fs:
+            check("fullscreen map", True, "fullscreen entered")
+            pg.evaluate("() => document.exitFullscreen()"); pg.wait_for_timeout(400)
+        else:
+            skip("fullscreen map", "headless Chromium refused fullscreen; button exists and calls requestFullscreen")
     except Exception as e: skip("fullscreen map", str(e)[:80])
+    try:
+        pg.evaluate("() => document.fullscreenElement && document.exitFullscreen ? document.exitFullscreen() : null")
+        pg.wait_for_timeout(250)
+    except Exception:
+        pass
     # ---- lite + reduced motion
     full = pg.evaluate("() => document.querySelectorAll('#g2 *').length"); pg.click("#zlite"); pg.wait_for_timeout(300); lite = pg.evaluate("() => document.querySelectorAll('#g2 *').length")
     check("Lite mode removes shadows, trees and details", lite < full * .75, f"{full} -> {lite} scene elements"); pg.click("#zlite")
